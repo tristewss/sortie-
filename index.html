@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sortie fitness app</title>
+<meta name="claude:search" content="A mobile fitness and readiness app prototype for Air Force Airmen. It scores the Physical Fitness Readiness Assessment from the official charts, runs a morning readiness check, builds a training plan to test day, times a mock test with a rep counter and HAMR beeper, and shows a squadron leaderboard. It looks like a shipped phone app in ultramarine blue and silver with an aircraft airspeed-indicator style readiness gauge. Similar to a PT test calculator, a WHOOP-style readiness tracker or a running plan app.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0b3a9c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sortie">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07122b);--panel:light-dark(#f0f1f3,#0d1c40);--line:light-dark(#dcdfe5,#1c3063);--ink:light-dark(#0b1426,#eef2fa);--mute:light-dark(#545f73,#a3b3d6);--ultra:#0b3a9c;--band:light-dark(#0b3a9c,#0b1f52);--blue:light-dark(#0b3a9c,#7ea3ff);--sky:light-dark(#e6ecfa,#13295c);--org:#ff5a1f;--orgInk:light-dark(#c2410c,#ff8a57);--go:light-dark(#157a40,#46d384);--cau:light-dark(#9a6700,#f4bd3b);--stop:light-dark(#c42b1e,#ff6f61);--fd:'Saira Condensed','Arial Narrow',sans-serif;--fb:'Saira',system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#0b3a9c;color:var(--ink);font:16px/1.5 var(--fb);overflow:hidden;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--fd);line-height:1.05;margin:0;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+a{color:var(--blue)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stage{height:100%;display:flex;align-items:center;justify-content:center;gap:56px;padding:24px;background:#0b3a9c linear-gradient(115deg,#0b3a9c 0 55%,#0a3288 55% 100%)}
+.phone{position:relative;width:min(420px,100%);height:min(880px,100%);background:var(--bg);border-radius:34px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 10px #071d55,0 30px 80px rgba(0,0,0,.45)}
+.brief{width:400px;color:#fff;max-height:100%;overflow:auto;padding-right:8px}
+.brief h1{font-size:52px;letter-spacing:.5px}
+.brief>p{color:#d7e1fb;margin:10px 0 22px;font-size:17px}
+.brief ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.brief li{border-top:1px solid rgba(255,255,255,.18);padding-top:10px}
+.brief li b{font-family:var(--fd);font-size:20px;font-weight:600;display:block}
+.brief li span{color:#c4d2f5;font-size:14px}
+.brief small{display:block;color:#a9bbeb;margin-top:18px;font-size:13px}
+@media (max-width:1060px){.brief{display:none}}
+@media (max-width:640px){.stage{padding:0}.phone{width:100%;height:100%;border-radius:0;box-shadow:none}}
+</style>
+<div class="stage">
+<aside class="brief" aria-label="About this prototype">
+  <h1>Sortie</h1>
+  <p>A concept fitness and readiness app for Airmen, combining the strongest ideas from the best commercial and military fitness apps with the Air Force’s 2026 test standards.</p>
+  <ul id="briefList"></ul>
+  <small>Unofficial concept prototype. Not affiliated with or endorsed by the U.S. Air Force or any government agency. Your official score is the one your unit records.</small>
+</aside>
+
+<main class="phone" id="phone">
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 18px 10px;background:var(--band);color:#fff}
+.brand{font-family:var(--fd);font-weight:800;font-size:24px;letter-spacing:1px;display:flex;align-items:center;gap:8px}
+.brand svg{width:26px;height:26px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;border:0}
+.chip i{width:8px;height:8px;border-radius:50%;background:#46d384;display:inline-block}
+.chip.dep i{background:var(--org)}
+.views{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-behavior:smooth}
+.view{display:none;padding-bottom:96px}.view.on{display:block}
+.pad{padding:18px}
+.sec{padding:18px;border-top:1px solid var(--line)}
+.sec h2{font-size:24px;margin-bottom:10px}
+.sec h3{font-size:19px;font-weight:600}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+.note{font-size:13px;color:var(--mute)}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line)}
+.grid3>div{background:var(--bg);padding:12px 12px}
+.big{font-family:var(--fd);font-weight:700;font-size:34px;line-height:1}
+.lab{font-size:13px;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--ultra);color:#fff;font-weight:600}
+.btn.org{background:var(--org);color:#1a0800}
+.btn.ghost{background:var(--panel);color:var(--ink)}
+.btn.line{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.seg{display:flex;background:var(--panel);border-radius:12px;padding:3px;gap:3px;flex-wrap:wrap}
+.seg button{flex:1;min-height:38px;border:0;background:transparent;border-radius:9px;font-size:14px;font-weight:600;color:var(--mute);padding:0 8px}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.field{display:grid;gap:6px;margin-bottom:14px}
+.field label{font-size:14px;font-weight:600}
+.inp{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px;width:100%}
+.step{display:flex;align-items:center;gap:6px}
+.step .inp{text-align:center;font-family:var(--fd);font-size:22px;font-weight:700}
+.step button{width:44px;height:44px;flex:none;border-radius:12px;border:0;background:var(--panel);font-size:22px;font-weight:700}
+.bar{height:10px;background:var(--panel);border-radius:6px;position:relative;overflow:hidden}
+.bar>i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:var(--blue)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--sky);color:var(--blue)}
+.tag.go{background:color-mix(in srgb,var(--go) 16%,transparent);color:var(--go)}
+.tag.cau{background:color-mix(in srgb,var(--cau) 18%,transparent);color:var(--cau)}
+.tag.stop{background:color-mix(in srgb,var(--stop) 16%,transparent);color:var(--stop)}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border-bottom:0}
+.av{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;font-family:var(--fd);font-weight:700;background:var(--sky);color:var(--blue)}
+.grow{flex:1}
+.banner{margin:12px 18px 0;padding:10px 12px;border-radius:12px;background:var(--sky);font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+.tabs{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+.tabs a{display:grid;justify-items:center;gap:2px;padding:8px 0 9px;text-decoration:none;color:var(--mute);font-size:12px;font-weight:600;min-height:56px}
+.tabs a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current=page]{color:var(--blue)}
+.fab{position:absolute;right:16px;bottom:calc(72px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:18px;border:0;background:var(--org);color:#1a0800;font-size:30px;font-weight:500;z-index:6;box-shadow:0 8px 20px rgba(255,90,31,.35)}
+</style>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 4 27l12-6 12 6z" fill="#fff"/><path d="M16 9v11" stroke="#0b3a9c" stroke-width="2.5"/></svg>SORTIE</div>
+  <button class="chip" id="opsecChip" type="button" aria-label="OPSEC status"><i></i><span>Location off</span></button>
+</header>
+
+<div class="views" id="views">
+
+<section class="view" id="v-preflight" aria-label="Preflight">
+<style>
+.hero{background:var(--band);color:#fff;padding:6px 18px 20px;text-align:center}
+.hero .hi{display:flex;justify-content:space-between;align-items:baseline;text-align:left}
+.hero h1{font-size:34px}
+.hero .date{color:#c9d6f8;font-size:14px}
+#dial{width:min(270px,78%);display:block;margin:4px auto 0}
+.verdict{font-family:var(--fd);font-size:24px;font-weight:600;margin-top:2px}
+.verdict small{display:block;font-family:var(--fb);font-size:14px;font-weight:400;color:#c9d6f8;margin-top:2px}
+.hero .btn{margin-top:12px;background:#fff;color:#0b3a9c}
+.today{padding:18px;display:grid;gap:12px}
+.today .kicker{font-size:14px;color:var(--mute)}
+.today h2{font-size:28px}
+.adj{font-size:14px;padding:8px 10px;border-radius:10px;background:var(--sky)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+.week div{padding:8px 0;border-radius:10px;background:var(--panel);font-size:12px;color:var(--mute)}
+.week div b{display:block;font-family:var(--fd);font-size:16px;color:var(--ink)}
+.week div.now{outline:2px solid var(--blue)}
+.week div.done{background:var(--ultra);color:#d6e2ff}.week div.done b{color:#fff}
+.loadbars{display:flex;align-items:flex-end;gap:2px;height:64px;margin:6px 0 4px}
+.loadbars i{flex:1;background:var(--blue);border-radius:3px 3px 0 0;min-height:2px;opacity:.85}
+.loadbars i.z{background:var(--line)}
+.zone{position:relative;height:12px;border-radius:6px;display:flex;overflow:hidden;margin:20px 0 6px}
+.zone span{height:100%}
+.zl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);gap:6px}
+.marker{position:absolute;top:0;transform:translateX(-50%);font-size:12px;font-weight:700;white-space:nowrap}
+.marker::after{content:"";display:block;width:2px;height:22px;background:var(--ink);margin:2px auto 0}
+.zwrap{position:relative}
+</style>
+<div class="hero">
+  <div class="hi"><h1 id="hello">Preflight</h1><span class="date" id="todayLbl"></span></div>
+  <svg id="dial" viewBox="0 0 260 250" role="img" aria-label="Readiness gauge"></svg>
+  <div class="verdict" id="verdict"></div>
+  <button class="btn" id="checkBtn" type="button">Run preflight check</button>
+</div>
+<div id="demoBanner"></div>
+<div class="grid3" id="stats"></div>
+<div class="today" id="todayCard"></div>
+<div class="sec"><div class="row between"><h2>This week</h2><span class="note" id="streakLbl"></span></div><div class="week" id="weekStrip"></div></div>
+<div class="sec"><h2>Fastest points</h2><div id="homeOpt"></div></div>
+<div class="sec"><div class="row between"><h2>Training load</h2><span class="tag" id="acwrTag"></span></div><p class="note" style="margin:0">Daily load, last 28 days (minutes × effort)</p><div class="loadbars" id="loadBars"></div><div class="zwrap"><div id="acwrMk"></div><div class="zone" id="acwrZone"></div><div class="zl"><span>Under 0.8</span><span>0.8–1.3 sweet spot</span><span>Over 1.5</span></div></div><p class="note" id="acwrNote"></p></div>
+</section>
+
+<section class="view" id="v-train" aria-label="Train">
+<style>
+.ph{background:var(--band);color:#fff;padding:14px 18px 18px}
+.ph h1{font-size:34px}
+.ph p{margin:4px 0 0;color:#c9d6f8;font-size:14px}
+.phases{display:flex;gap:3px;margin-top:14px}
+.phases div{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.2)}
+.phases div.past{background:#8fb0ff}.phases div.cur{background:var(--org)}
+.phl{display:flex;justify-content:space-between;font-size:12px;color:#c9d6f8;margin-top:6px}
+.day{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}
+.day .d{font-family:var(--fd);text-align:center;line-height:1.1}
+.day .d b{display:block;font-size:22px}
+.day .d span{font-size:12px;color:var(--mute)}
+.day.now{background:var(--sky)}
+.day h3{font-size:18px;font-weight:600}
+.day p{margin:0;font-size:13px;color:var(--mute)}
+.ok{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--go);color:#fff;font-size:15px;font-weight:700}
+.mock{margin:18px;padding:18px;border-radius:18px;background:var(--org);color:#1a0800;display:grid;gap:8px}
+.mock h2{font-size:28px}
+.mock p{margin:0;font-size:15px}
+.mock .btn{background:#1a0800;color:#fff;justify-self:start}
+</style>
+<div class="ph"><h1>Flight plan</h1><p id="planSub"></p><div class="phases" id="phaseBar"></div><div class="phl" id="phaseLbl"></div></div>
+<div class="mock"><h2>Mock PFRA</h2><p>Run the full test like it’s the real thing: timed reps with a tap counter, plank stopwatch, 2-mile lap splits or a HAMR practice beeper. Scored the moment you finish.</p><button class="btn" id="mockBtn" type="button">Start mock test</button></div>
+<div class="row between pad" style="padding-bottom:6px"><h2 style="font-size:24px">Week <span id="wkNum"></span></h2><div class="row"><button class="btn ghost sm" id="wkPrev" type="button" aria-label="Previous week">‹</button><button class="btn ghost sm" id="wkNext" type="button" aria-label="Next week">›</button></div></div>
+<div id="weekList"></div>
+<div class="sec"><h2>How this plan works</h2><p class="small muted" style="margin:0">Phases run base → build → sharpen → taper to your test date. Run paces come from your goal 2-mile time. Long-run time grows about 8% a week with a lighter week every fourth, which keeps increases under the common 10% rule. Strength sets scale from your latest push-up and core results. When your preflight check comes back yellow or red, today’s session is throttled or swapped for recovery automatically.</p></div>
+</section>
+
+<section class="view" id="v-pfra" aria-label="PFRA calculator">
+<style>
+.sh{padding:14px 18px 8px}
+.sh h1{font-size:34px}
+.res{background:var(--band);color:#fff;padding:16px 18px;display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.res .big{font-size:64px}
+.res .cat{font-family:var(--fd);font-size:24px;font-weight:600}
+.res p{margin:2px 0 0;font-size:13px;color:#c9d6f8}
+.comp{padding:14px 18px;border-bottom:1px solid var(--line)}
+.comp .row{margin-bottom:8px}
+.comp h3{font-size:19px;font-weight:600;flex:1}
+.pts{font-family:var(--fd);font-size:22px;font-weight:700}
+.pts small{font-size:14px;color:var(--mute);font-weight:500}
+.comp .bar{margin-top:10px;height:8px}
+.comp .bar b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.warn{color:var(--stop);font-size:13px;font-weight:600;margin-top:6px}
+.opt li{align-items:flex-start}
+.opt .gain{font-family:var(--fd);font-size:22px;font-weight:700;color:var(--orgInk);min-width:58px}
+.best{display:inline-block;font-size:12px;font-weight:700;color:#1a0800;background:var(--org);border-radius:99px;padding:1px 8px;margin-left:6px}
+#trend{width:100%;height:180px;display:block}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th,.tbl td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl tr.me td{background:var(--sky);font-weight:700}
+.scroll{overflow-x:auto}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+</style>
+<div class="sh row between"><h1>PFRA</h1><span class="note" id="grpLbl"></span></div>
+<div class="res" id="resBox"></div>
+<div class="pad" style="padding-bottom:4px"><div class="row" style="gap:8px"><div class="seg grow" id="sexSeg"><button type="button" data-v="M">Male</button><button type="button" data-v="F">Female</button></div><select class="inp" id="ageSel" style="width:auto;flex:none" aria-label="Age group"></select></div></div>
+<div id="compList"></div>
+<div class="pad"><button class="btn org wide" id="saveTest" type="button">Save as practice test</button><p class="note" style="margin:8px 0 0">The 2-mile run must be taken on at least one assessment every 365 days. Scored on the 17 March 2026 charts; your official score is the one recorded in myFitness.</p></div>
+<div class="sec"><h2>Where the points are</h2><p class="note" style="margin:-4px 0 6px">Next row on each chart, ranked by points per unit of improvement (a rough guide)</p><ul class="list opt" id="optList"></ul></div>
+<div class="sec"><h2 id="trendTitle">Score history</h2><svg id="trend" role="img" aria-label="Composite score history"></svg><ul class="list" id="testList"></ul></div>
+<div class="sec"><details><summary>Full chart for your group</summary><div class="scroll" id="chartTbl"></div></details></div>
+</section>
+
+<section class="view" id="v-squadron" aria-label="Squadron">
+<style>
+.sqh{background:var(--band);color:#fff;padding:14px 18px 18px}
+.sqh h1{font-size:34px}
+.sqh p{margin:4px 0 0;color:#c9d6f8;font-size:14px}
+.rd{display:flex;height:30px;border-radius:8px;overflow:hidden;margin-top:14px;gap:2px}
+.rd span{display:grid;place-items:center;font-size:13px;font-weight:700;color:#06122a}
+.rdl{display:flex;gap:14px;font-size:13px;margin-top:8px;color:#dbe5ff;flex-wrap:wrap}
+.ch{padding:14px 0;border-bottom:1px solid var(--line)}
+.ch:last-child{border-bottom:0}
+.ch .bar{margin:8px 0 4px;height:12px}
+.lb li .n{font-family:var(--fd);font-size:20px;font-weight:700;width:22px;text-align:center;color:var(--mute)}
+.lb li.me{background:var(--sky);margin:0 -18px;padding-inline:18px}
+.lb .v{font-family:var(--fd);font-size:20px;font-weight:700}
+.cheer{min-height:36px;border-radius:99px;border:1.5px solid var(--line);background:transparent;padding:0 12px;font-size:14px;font-weight:600}
+.cheer[aria-pressed=true]{background:var(--ultra);color:#fff;border-color:var(--ultra)}
+</style>
+<div class="sqh"><h1>Demo Flight</h1><p>Sample squadron of 9. Only callsigns and colors leave a phone; check-in details stay private.</p><div class="rd" id="rdBar"></div><div class="rdl" id="rdLbl"></div></div>
+<div id="depNote"></div>
+<div class="sec"><h2>Challenges</h2><div id="chList"></div></div>
+<div class="sec"><div class="row between"><h2>Leaderboard</h2></div><div class="seg" id="lbSeg" style="margin-bottom:6px"><button type="button" data-v="imp">Most improved</button><button type="button" data-v="sor">Most sorties</button></div><p class="note" style="margin:4px 0 0" id="lbNote"></p><ul class="list lb" id="lbList"></ul></div>
+<div class="sec"><h2>Your wingman</h2><div id="wingBox"></div></div>
+<div class="sec"><h2>Flight feed</h2><ul class="list" id="feed"></ul><p class="note">Sample squadron data for this prototype; cheers and nudges aren’t sent anywhere.</p></div>
+</section>
+
+<section class="view" id="v-me" aria-label="Profile and privacy">
+<style>
+.meh{padding:14px 18px;display:flex;gap:14px;align-items:center}
+.meh .av{width:60px;height:60px;font-size:26px;background:var(--ultra);color:#fff}
+.meh h1{font-size:30px}
+.tg{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tg div{min-width:200px}
+.tg:last-child{border-bottom:0}
+.tg div{flex:1}
+.tg b{display:block;font-weight:600}
+.tg span{font-size:13px;color:var(--mute)}
+.sw{appearance:none;width:52px;height:32px;border-radius:99px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s}
+.sw:checked{background:var(--ultra)}.sw:checked::after{left:23px}
+.sw.dep:checked{background:var(--org)}
+.feat{padding:10px 0;border-bottom:1px solid var(--line)}
+.feat b{font-family:var(--fd);font-size:19px;font-weight:600}
+.feat p{margin:2px 0;font-size:14px}
+.feat span{font-size:13px;color:var(--mute)}
+.src a{display:block;padding:6px 0;font-size:14px}
+</style>
+<div class="meh"><div class="av" id="meAv"></div><div class="grow"><h1 id="meName"></h1><div class="note" id="meSub"></div></div><button class="btn ghost sm" id="editProf" type="button">Edit</button></div>
+<div class="sec"><h2>OPSEC and privacy</h2>
+  <div class="tg"><div><b>Deployed mode</b><span>Locks location off, pauses the squadron feed and posting. Use in operational areas.</span></div><input type="checkbox" class="sw dep" id="swDep" aria-label="Deployed mode"></div>
+  <div class="tg"><div><b>Location for runs</b><span>Off by default. Sortie never draws maps or shares routes; distance is entered by you.</span></div><input type="checkbox" class="sw" id="swLoc" aria-label="Location for runs"></div>
+  <div class="tg"><div><b>Share with squadron</b><span id="shareLbl"></span></div><select class="inp" id="shareSel" style="width:auto" aria-label="Squadron sharing"><option value="private">Private</option><option value="color">Readiness color only</option><option value="board">Color + leaderboard</option></select></div>
+  <p class="note">Why this matters: in 2018 a fitness app’s public heatmap traced runs around military bases worldwide, and DoD then barred geolocation features in operational areas. Sortie is built so there’s nothing to leak: no GPS tracks, callsigns instead of names, and your data stays on this device.</p>
+</div>
+<div class="sec"><h2>Coaching</h2>
+  <div class="tg"><div><b>Voice coach</b><span>Spoken cues for intervals, rests and countdowns</span></div><input type="checkbox" class="sw" id="swVoice" aria-label="Voice coach"></div>
+  <div class="tg"><div><b>Sound cues</b><span>Beeps for the last 3 seconds and HAMR shuttles</span></div><input type="checkbox" class="sw" id="swBeep" aria-label="Sound cues"></div>
+</div>
+<div class="sec"><h2>Wearables</h2><p class="small muted" style="margin:0 0 8px">Planned integrations, not connected in this prototype. Readiness works today from your 60-second check-in.</p><ul class="list small" id="wearList"></ul></div>
+<div class="sec"><h2>Special programs</h2><ul class="list small" id="progList"></ul></div>
+<div class="sec"><h2>Your data</h2><p class="small muted" style="margin:0 0 10px">Stored only in this browser on this device.</p><div class="row" style="flex-wrap:wrap"><button class="btn ghost" id="copyData" type="button">Copy my data</button><button class="btn line" id="resetData" type="button">Reset app</button></div></div>
+<div class="sec"><h2>What it’s built from</h2><div id="featList"></div><h3 style="margin-top:14px">Sources</h3><div class="src" id="srcList"></div><p class="note">Unofficial concept prototype. Not affiliated with or endorsed by the U.S. Air Force or any government agency. Scores are estimates from the published charts; your official score is the one your unit records.</p></div>
+</section>
+</div>
+
+<button class="fab" id="fab" type="button" aria-label="Log something">+</button>
+
+<nav class="tabs" aria-label="Main">
+  <a href="#preflight" data-v="preflight"><svg viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4.5-5.5"/></svg>Preflight</a>
+  <a href="#train" data-v="train"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Train</a>
+  <a href="#pfra" data-v="pfra"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg>PFRA</a>
+  <a href="#squadron" data-v="squadron"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16.5" cy="9" r="3"/><path d="M2.5 19.5c0-3 2.4-5 5.5-5s5.5 2 5.5 5M11.5 19.5c.3-2.8 2.4-5 5-5 3.1 0 5 2 5 5"/></svg>Squadron</a>
+  <a href="#me" data-v="me"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20.5c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>Me</a>
+</nav>
+
+<style>
+.scrim{position:absolute;inset:0;background:rgba(3,10,30,.55);z-index:20;display:none}
+.scrim.on{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;z-index:21;padding:8px 18px calc(18px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .22s ease}
+.sheet.on{transform:none}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sheet h2{font-size:28px;margin-bottom:12px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pick button{min-height:72px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);text-align:left;padding:10px 12px;font-weight:600}
+.pick button span{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.rpe{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.rpe button{min-height:44px;border:0;border-radius:8px;background:var(--panel);font-family:var(--fd);font-size:18px;font-weight:700}
+.rpe button[aria-pressed=true]{background:var(--ultra);color:#fff}
+.toast{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);background:#0b1426;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s;width:max-content;max-width:86%}
+.toast.on{opacity:1}
+</style>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Panel"></div>
+
+<style>
+.player{position:absolute;inset:0;z-index:30;background:#071a4a;color:#fff;display:none;flex-direction:column;padding:calc(14px + env(safe-area-inset-top,0px)) 18px calc(18px + env(safe-area-inset-bottom,0px))}
+.player.on{display:flex}
+.player .ptop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.player .ptop b{font-family:var(--fd);font-size:20px;font-weight:600}
+.player .x{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:20px}
+.player .prog{height:6px;border-radius:3px;background:rgba(255,255,255,.15);margin:12px 0 0;overflow:hidden}
+.player .prog i{display:block;height:100%;background:var(--org)}
+.player .mid{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px}
+.player .bn{font-family:var(--fd);font-size:30px;font-weight:700;line-height:1.1}
+.player .bd{color:#c9d6f8;font-size:16px;max-width:30ch}
+.player .clock{font-family:var(--fd);font-size:min(30vw,112px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.player .clock.rest{color:#8fb0ff}
+.player .nx{color:#9fb3e6;font-size:14px}
+.player .ctl{display:flex;justify-content:center;gap:14px;align-items:center}
+.player .ctl button{width:60px;height:60px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:22px}
+.player .ctl button.main{width:84px;height:84px;background:var(--org);color:#1a0800;font-size:30px}
+.tap{width:min(240px,70vw);aspect-ratio:1;border-radius:50%;border:0;background:var(--org);color:#1a0800;font-family:var(--fd);font-size:72px;font-weight:800;box-shadow:0 0 0 10px rgba(255,90,31,.2)}
+.tap:active{transform:scale(.97)}
+.tap:disabled{background:#33467a;color:#9fb3e6;box-shadow:none}
+.pbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.pbtns .btn{background:rgba(255,255,255,.14);color:#fff}
+.pbtns .btn.org{background:var(--org);color:#1a0800}
+.laps{font-size:14px;color:#c9d6f8;max-height:90px;overflow:auto;width:100%;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.laps span{background:rgba(255,255,255,.1);border-radius:8px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.player .rpe button{background:rgba(255,255,255,.12);color:#fff}
+.player .rpe button[aria-pressed=true]{background:var(--org);color:#1a0800}
+.player .inp{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+.player .seg{background:rgba(255,255,255,.08)}
+.player .seg button{color:#c9d6f8}
+.player .seg button[aria-pressed=true]{background:#fff;color:#0b1426}
+.player .field label{color:#dbe5ff}
+.player .res{border-radius:16px;margin:6px 0;text-align:left;width:100%}
+</style>
+<div class="player" id="player" role="dialog" aria-modal="true" aria-label="Workout player"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</main>
+</div>
+
+<script>
+{
+/* ---------- Official PFRA charts (17 Mar 2026, effective 1 Mar 2026), all 18 sex/age groups ----------
+   Group order: M<25, F<25, M25-29, F25-29, ... M60+, F60+.
+   Cardio rows: points 50 → 35; each cell "2-mile time  HAMR shuttles".
+   Strength/core rows: points 15 → 2.5. Hand-release push-ups, sit-ups and cross-leg reverse crunches
+   drop by 1 rep per row and the forearm plank by 5 s per row, so only their top values are stored. */
+const RUNTXT=`13:25 87, 13:44 84, 14:03 81, 14:22 78, 14:41 75, 15:00 72, 15:19 70, 15:38 67, 15:57 65, 16:16 63, 16:35 60, 16:54 58, 17:13 56, 17:32 54, 17:51 52, 18:10 51, 18:29 49, 18:48 47, 19:07 46, 19:36 44, 19:45 42
+15:30 68, 16:00 65, 16:29 61, 16:59 58, 17:29 55, 17:58 52, 18:28 49, 18:58 46, 19:27 44, 19:57 41, 20:27 39, 20:56 37, 21:26 35, 21:55 33, 22:25 31, 22:55 29, 23:24 28, 23:54 26, 24:24 24, 24:53 23, 25:23 21
+13:35 85, 13:54 82, 14:13 79, 14:32 76, 14:51 74, 15:10 71, 15:29 69, 15:48 66, 16:07 64, 16:26 62, 16:45 59, 17:04 57, 17:23 55, 17:42 53, 18:01 52, 18:20 50, 18:39 48, 18:58 46, 19:17 45, 19:36 43, 19:55 42
+15:55 65, 16:24 62, 16:54 58, 17:23 55, 17:52 52, 18:21 50, 18:51 47, 19:20 44, 19:49 42, 20:18 40, 20:48 38, 21:17 36, 21:46 34, 22:15 32, 22:45 30, 23:14 28, 23:43 26, 24:12 25, 24:42 23, 25:11 22, 25:40 20
+13:42 84, 14:03 81, 14:24 78, 14:45 75, 15:06 72, 15:28 69, 15:49 66, 16:10 63, 16:31 61, 16:52 59, 17:13 56, 17:34 54, 17:55 52, 18:16 50, 18:37 48, 18:59 46, 19:20 44, 19:41 43, 20:02 41, 20:23 39, 20:44 38
+16:10 63, 16:40 60, 17:11 57, 17:41 53, 18:11 51, 18:41 48, 19:12 45, 19:42 43, 20:12 40, 20:42 38, 21:13 36, 21:43 34, 22:13 32, 22:43 30, 23:14 28, 23:44 26, 24:14 25, 24:44 23, 25:15 22, 25:45 20, 26:15 19
+13:56 82, 14:18 79, 14:40 75, 15:02 72, 15:24 69, 15:46 66, 16:08 64, 16:30 61, 16:52 59, 17:14 56, 17:36 54, 17:58 52, 18:20 50, 18:42 48, 19:04 46, 19:26 44, 19:48 42, 20:10 40, 20:32 39, 20:54 37, 21:16 36
+16:12 63, 16:43 60, 17:14 56, 17:45 53, 18:16 50, 18:47 47, 19:17 45, 19:48 42, 20:19 40, 20:50 37, 21:21 35, 21:52 33, 22:23 31, 22:54 29, 23:25 28, 23:56 26, 24:26 24, 24:57 23, 25:28 21, 25:59 20, 26:30 18
+14:05 81, 14:29 77, 14:53 73, 15:17 70, 15:41 67, 16:05 64, 16:29 61, 16:53 58, 17:17 56, 17:41 53, 18:05 51, 18:28 49, 18:52 47, 19:16 45, 19:40 43, 20:04 41, 20:28 39, 20:52 37, 21:16 36, 21:40 34, 22:04 32
+16:45 59, 17:15 56, 17:46 53, 18:16 50, 18:46 47, 19:17 45, 19:47 42, 20:17 40, 20:48 38, 21:18 35, 21:49 33, 22:19 31, 22:49 30, 23:20 28, 23:50 26, 24:20 24, 24:51 23, 25:21 21, 25:51 20, 26:22 19, 26:52 17
+14:30 77, 14:54 73, 15:18 70, 15:42 67, 16:05 64, 16:29 61, 16:53 58, 17:17 56, 17:41 53, 18:05 51, 18:29 49, 18:52 47, 19:16 45, 19:40 43, 20:04 41, 20:28 39, 20:52 37, 21:15 36, 21:39 34, 22:03 32, 22:27 31
+16:55 58, 17:26 55, 17:57 52, 18:28 49, 18:59 46, 19:30 44, 20:01 41, 20:32 39, 21:03 37, 21:34 34, 22:05 32, 22:36 30, 23:07 29, 23:38 27, 24:09 25, 24:40 23, 25:11 22, 25:42 20, 26:13 19, 26:44 18, 27:15 16
+15:09 71, 15:32 68, 15:55 65, 16:18 62, 16:41 60, 17:04 57, 17:27 55, 17:50 53, 18:13 50, 18:36 48, 19:00 46, 19:23 44, 19:46 42, 20:09 40, 20:32 39, 20:55 37, 21:18 35, 21:41 34, 22:04 32, 22:27 31, 22:50 30
+17:10 57, 17:43 53, 18:16 50, 18:48 47, 19:21 44, 19:54 42, 20:27 39, 20:59 37, 21:32 35, 22:05 32, 22:38 30, 23:10 28, 23:43 26, 24:16 25, 24:49 23, 25:21 21, 25:54 20, 26:27 18, 27:00 17, 27:32 16, 28:05 14
+15:28 69, 15:52 66, 16:17 63, 16:41 60, 17:06 57, 17:30 55, 17:54 52, 18:19 50, 18:43 48, 19:08 45, 19:32 43, 19:56 41, 20:21 40, 20:45 38, 21:10 36, 21:34 34, 21:58 33, 22:23 31, 22:47 30, 23:12 28, 23:36 27
+17:43 53, 18:16 50, 18:49 47, 19:22 44, 19:54 42, 20:27 39, 21:00 37, 21:33 34, 22:06 32, 22:39 30, 23:12 28, 23:44 26, 24:17 25, 24:50 23, 25:23 21, 25:56 20, 26:29 18, 27:01 17, 27:34 15, 28:07 14, 28:40 13
+16:58 65, 17:19 62, 17:40 59, 18:01 56, 18:22 54, 18:44 52, 19:05 49, 19:26 47, 19:47 45, 20:08 43, 20:29 41, 20:50 39, 21:11 38, 21:32 36, 21:53 34, 22:15 33, 22:27 31, 22:36 30, 23:18 28, 23:39 27, 24:00 26
+18:20 50, 18:54 47, 19:28 44, 20:02 41, 20:36 38, 21:10 36, 21:44 34, 22:18 32, 22:52 29, 23:26 27, 24:00 26, 24:34 24, 25:08 22, 25:42 20, 26:16 19, 26:50 18, 27:24 17, 27:58 14, 28:32 13, 29:06 12, 29:40 11`;
+const PUTXT=`67,66,64,63,61,60,58,57,55,54,52,51,49,48,46,45,43,42,40,39,37,36,34,33,31,30
+50,49,47,46,44,43,42,40,39,37,36,35,33,32,30,29,28,26,25,23,22,21,19,18,16,15
+63,62,60,59,57,56,55,53,52,50,49,48,46,45,43,42,41,39,38,36,35,34,32,31,29,28
+47,46,44,43,42,40,39,38,36,35,34,32,31,30,29,27,26,25,23,22,21,19,18,17,15,14
+60,59,57,56,55,53,52,51,49,48,47,45,44,43,41,40,39,37,36,35,33,32,31,29,28,26
+44,42,41,40,39,37,36,35,34,32,31,30,29,27,26,25,24,22,21,20,19,17,16,15,14,12
+56,55,53,52,51,49,48,47,45,44,43,41,40,39,38,36,35,34,32,31,30,28,27,26,24,23
+42,41,40,38,37,36,35,33,32,31,30,28,27,26,25,23,22,21,20,18,17,16,15,13,12,11
+52,51,50,49,48,46,45,44,42,41,40,39,37,36,35,33,32,31,30,28,27,26,24,23,22,21
+39,38,37,36,35,33,32,31,30,29,27,26,25,24,23,21,20,19,18,17,15,14,13,12,11,10
+49,47,46,45,44,43,42,40,39,38,37,36,35,33,32,31,30,29,28,26,25,24,23,22,21,19
+36,35,34,33,32,30,29,28,27,26,25,24,23,21,20,19,18,17,16,15,14,12,11,10,9,8
+45,44,43,42,41,39,38,37,36,35,34,33,32,30,29,28,27,26,25,24,23,21,20,19,18,17
+34,33,32,31,30,29,28,26,25,24,23,22,21,20,19,18,17,16,15,13,12,11,10,9,8,7
+42,41,40,39,38,36,35,34,33,32,31,30,29,27,26,25,24,23,22,21,20,18,17,16,15,14
+31,30,29,28,27,26,25,24,23,22,21,20,19,17,16,15,14,13,12,11,10,9,8,7,6,5
+38,37,36,35,34,33,32,31,30,29,28,27,26,24,23,22,21,20,19,18,17,16,15,14,13,12
+28,27,26,25,24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3`;
+const HRPU0=[52,42,50,40,48,38,46,36,44,34,42,32,40,30,38,28,36,26];
+const CORE0=[[58,60,220],[54,58,215],[56,58,215],[50,56,210],[54,56,210],[45,54,205],[52,54,205],[43,52,200],[50,52,200],[41,50,195],[48,50,195],[35,48,190],[46,48,190],[34,46,185],[44,46,185],[32,44,180],[42,44,180],[31,42,175]];
+const RUNP=[50,49.5,49,48,47,46,45,44,43,42,41,40,39,38.5,38,37.5,37,36.5,36,35.5,35];
+const MUSP=Array.from({length:26},(_,i)=>15-i*0.5);
+const R26=Array.from({length:26},(_,i)=>i);
+const AGES=['Under 25','25–29','30–34','35–39','40–44','45–49','50–54','55–59','60+'];
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>ymd(new Date());
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const dBetween=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const dow=s=>(pd(s).getDay()+6)%7;
+const monday=s=>addD(s,-dow(s));
+const mmss=s=>{if(s==null||isNaN(s))return '—';s=Math.round(s);return Math.floor(s/60)+':'+pad(s%60)};
+const toSec=(v,secs)=>{v=String(v??'').trim();if(!v)return NaN;if(v.includes(':')){const p=v.split(':').map(Number);return p.some(isNaN)?NaN:p[0]*60+p[1]}if(/^\d{3,4}$/.test(v))return +v.slice(0,-2)*60+ +v.slice(-2);const n=parseFloat(v);return isNaN(n)?NaN:Math.round(secs?n:n*60)};
+const fmtPts=p=>p==null?'—':(Math.round(p*10)/10).toString();
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const nice=s=>pd(s).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+const GROUPS=RUNTXT.trim().split('\n').map((line,g)=>{
+  const pr=line.split(',').map(p=>p.trim().split(/\s+/));
+  const pu=PUTXT.trim().split('\n')[g].split(',').map(Number);
+  const [s0,c0,p0]=CORE0[g];
+  return {run:pr.map(p=>p[0]),runS:pr.map(p=>toSec(p[0])),hamr:pr.map(p=>+p[1]),pu,hrpu:R26.map(i=>HRPU0[g]-i),su:R26.map(i=>s0-i),clrc:R26.map(i=>c0-i),plank:R26.map(i=>p0-5*i)};
+});
+const bucket=age=>age<25?0:age>=60?8:Math.floor((age-25)/5)+1;
+const gIdx=(sex,b)=>b*2+(sex==='F'?1:0);
+
+const EV={
+  run:{name:'2-mile run',short:'2-mile',comp:'cardio',low:true,time:true,arr:G=>G.runS,pts:RUNP,eff:10,unit:'s'},
+  hamr:{name:'20 m HAMR',short:'HAMR',comp:'cardio',arr:G=>G.hamr,pts:RUNP,eff:2,unit:'shuttles'},
+  pu:{name:'Push-ups, 1 min',short:'Push-ups',comp:'strength',arr:G=>G.pu,pts:MUSP,eff:2,unit:'reps',secs:60},
+  hrpu:{name:'Hand-release push-ups, 2 min',short:'HR push-ups',comp:'strength',arr:G=>G.hrpu,pts:MUSP,eff:2,unit:'reps',secs:120},
+  su:{name:'Sit-ups, 1 min',short:'Sit-ups',comp:'core',arr:G=>G.su,pts:MUSP,eff:2,unit:'reps',secs:60},
+  clrc:{name:'Cross-leg reverse crunch, 2 min',short:'Reverse crunch',comp:'core',arr:G=>G.clrc,pts:MUSP,eff:2,unit:'reps',secs:120},
+  plank:{name:'Forearm plank',short:'Plank',comp:'core',time:true,arr:G=>G.plank,pts:MUSP,eff:10,unit:'s'}
+};
+const COMP={cardio:{name:'Cardiorespiratory',max:50,evs:['run','hamr']},strength:{name:'Muscular strength',max:15,evs:['pu','hrpu']},core:{name:'Core endurance',max:15,evs:['su','clrc','plank']}};
+
+function evScore(ev,g,v){
+  if(v==null||isNaN(v))return {pts:null,row:null};
+  const e=EV[ev],a=e.arr(GROUPS[g]);
+  for(let i=0;i<a.length;i++){if(e.low?v<=a[i]:v>=a[i])return {pts:e.pts[i],row:i}}
+  return {pts:0,row:-1};
+}
+const whtr=(w,h)=>{if(!w||!h)return null;const hh=Math.round(h*2)/2;return Math.floor(w/hh*100+1e-9)/100};
+const WP=[19,18,17,16,15,12.5,10,7.5,5,2.5];
+const whtrPts=r=>{if(r==null)return null;const k=Math.round(r*100);if(k<=49)return 20;if(k>=60)return 0;return WP[k-50]};
+function scoreTest(t,g){
+  const c=evScore(t.cardio.ev,g,t.cardio.v),s=evScore(t.strength.ev,g,t.strength.v),k=evScore(t.core.ev,g,t.core.v);
+  const ratio=whtr(t.waist,t.height),b=whtrPts(ratio);
+  const total=(c.pts||0)+(s.pts||0)+(k.pts||0)+(b||0);
+  const fails=[];if(c.pts===0)fails.push('cardio');if(s.pts===0)fails.push('strength');if(k.pts===0)fails.push('core');
+  const complete=c.pts!=null&&s.pts!=null&&k.pts!=null;
+  const cat=!complete?'Incomplete':fails.length?'Unsatisfactory':total>=90?'Excellent':total>=75?'Satisfactory':'Unsatisfactory';
+  return {c,s,k,ratio,b,total:Math.round(total*10)/10,fails,complete,cat};
+}
+function nextSteps(t,g){
+  const out=[];
+  for(const comp of ['cardio','strength','core']){
+    const {ev,v}=t[comp];if(v==null||isNaN(v))continue;
+    const e=EV[ev],a=e.arr(GROUPS[g]),r=evScore(ev,g,v).row;
+    if(r===0){out.push({comp,ev,maxed:true});continue}
+    const j=r===-1?a.length-1:r-1,need=a[j],delta=e.low?v-need:need-v,gain=e.pts[j]-(r===-1?0:e.pts[r]);
+    out.push({comp,ev,need,delta,gain,score:gain/Math.max(delta/e.eff,.2),min:r===-1});
+  }
+  const ratio=whtr(t.waist,t.height);
+  if(ratio!=null){
+    const k=Math.round(ratio*100),hh=Math.round(t.height*2)/2;
+    if(k<=49)out.push({comp:'body',maxed:true});
+    else{const kk=Math.min(k,60);const need=Math.floor((kk/100*hh-0.01)*4)/4,delta=Math.max(.25,t.waist-need),gain=whtrPts((kk-1)/100)-whtrPts(k/100);out.push({comp:'body',need,delta,gain,score:gain/(delta/.5)})}
+  }
+  return out;
+}
+const stepText=s=>{
+  if(s.comp==='body')return s.maxed?'Waist-to-height at max (20 pts)':`Trim waist to ${s.need}" (−${s.delta.toFixed(2).replace(/0$/,'')}")`;
+  const e=EV[s.ev];
+  if(s.maxed)return `${e.short} maxed`;
+  if(e.low)return `${e.short}: ${mmss(s.need)} (−${s.delta}s)`;
+  if(e.time)return `${e.short}: ${mmss(s.need)} (+${s.delta}s)`;
+  return `${e.short}: ${s.need} (+${s.delta} ${e.unit})`;
+};
+
+/* ---------- state ---------- */
+const KEY='sortie.v1';
+let S=null,D=null,ui={wk:0,lb:'imp'};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY));return v&&v.profile?v:null}catch(e){return null}};
+const P=()=>S.profile;
+const myG=()=>gIdx(P().sex,bucket(P().age));
+const testsSorted=()=>[...S.tests].sort((a,b)=>a.date<b.date?-1:1);
+const latestTest=()=>testsSorted().slice(-1)[0]||null;
+const latestWaist=()=>[...S.waist].sort((a,b)=>a.date<b.date?-1:1).slice(-1)[0]||null;
+
+function demo(){
+  const t=today(),ps=addD(monday(t),-49);
+  const S0={profile:{callsign:'Ridge',sex:'M',age:27,height:70,testDate:addD(t,41),planStart:ps,cardio:'run',strength:'pu',core:'su',goalRun:toSec('14:32'),voice:true,beep:true,deployed:false,loc:false,share:'board',demo:true},
+    tests:[],logs:[],waist:[],checkins:[],cheers:{}};
+  const mk=(d,run,pu,su,w)=>({id:uid(),date:addD(t,d),type:'practice',cardio:{ev:'run',v:toSec(run)},strength:{ev:'pu',v:pu},core:{ev:'su',v:su},waist:w,height:70});
+  S0.tests.push(mk(-70,'16:40',44,46,35.5),mk(-42,'15:58',49,49,35),mk(-14,'15:31',52,51,34.75));
+  S0.waist.push({date:addD(t,-70),waist:35.5,height:70},{date:addD(t,-42),waist:35,height:70},{date:addD(t,-14),waist:34.75,height:70});
+  const tmpl=[['run','Intervals',44,8,3.4],['strength','Strength A',40,7,0],['run','Easy run',30,4,3.0],['run','Tempo run',36,7,3.8],['hiit','Circuit',34,7,0],['run','Long run',46,5,4.6],null];
+  for(let i=34;i>=1;i--){const d=addD(t,-i),k=tmpl[dow(d)];if(!k)continue;if((i*7)%11===3)continue;const j=((i*13)%5)-2;S0.logs.push({id:uid(),date:d,kind:k[0],title:k[1],mins:k[2]+j,rpe:clamp(k[3]+(j>1?1:0),1,10),dist:k[4]||null})}
+  S0.checkins.push({date:t,sleepH:6.5,sleepQ:3,soreness:3,stress:2,energy:4});
+  return S0;
+}
+
+/* ---------- readiness + load ---------- */
+function loadStats(day=today()){
+  const within=n=>S.logs.filter(l=>{const d=dBetween(l.date,day);return d>=0&&d<n});
+  const acute=sum(within(7).map(l=>l.mins*l.rpe)),chronic=sum(within(28).map(l=>l.mins*l.rpe))/4;
+  const daily=Array.from({length:28},(_,i)=>{const d=addD(day,i-27);return sum(S.logs.filter(l=>l.date===d).map(l=>l.mins*l.rpe))});
+  return {acute,chronic,acwr:chronic>0?acute/chronic:null,daily};
+}
+function readiness(c){
+  if(!c)return null;
+  const {acwr}=loadStats();
+  let r=.35*clamp(c.sleepH/8,0,1)*100+.15*(c.sleepQ-1)/4*100+.2*(5-c.soreness)/4*100+.15*(5-c.stress)/4*100+.15*(c.energy-1)/4*100;
+  if(acwr>1.5)r-=15;else if(acwr>1.3)r-=7;
+  return Math.round(clamp(r,1,99));
+}
+const zoneOf=r=>r==null?null:r>=67?'go':r>=34?'cau':'stop';
+const ZONE={go:{t:'Cleared for full sortie',s:'Train as planned.'},cau:{t:'Fly it, throttled back',s:'Today’s session is cut about 30% and kept at easy effort.'},stop:{t:'Stand down',s:'Swapped for a recovery walk and mobility. Sleep and refuel.'}};
+const todayCheck=()=>S.checkins.find(c=>c.date===today())||null;
+
+/* ---------- plan ---------- */
+function planInfo(day){
+  const p=P(),start=p.planStart,end=p.testDate;
+  const N=Math.max(1,Math.ceil((dBetween(start,end)+1)/7));
+  const raw=Math.floor(dBetween(start,day)/7);
+  if(dBetween(end,day)>0)return {N,w:raw,phase:'Maintain',deload:(raw+1)%4===0,after:true};
+  const w=clamp(raw,0,N-1),left=N-1-w;
+  const phase=left===0?'Taper':left<=3?'Sharpen':w<Math.max(1,Math.round(N*.4))?'Base':'Build';
+  return {N,w,phase,deload:phase!=='Taper'&&(w+1)%4===0};
+}
+function latestVals(){
+  const t=latestTest(),p=P(),G=GROUPS[myG()];
+  const pick=(comp,ev,def)=>t&&t[comp].ev===ev&&t[comp].v?t[comp].v:def;
+  return {pu:pick('strength','pu',Math.round(G.pu[12]*.85)),hrpu:pick('strength','hrpu',Math.round(G.hrpu[12]*.85)),su:pick('core','su',G.su[12]),clrc:pick('core','clrc',G.clrc[12]),plank:pick('core','plank',G.plank[12]),strengthEv:p.strength,coreEv:p.core};
+}
+const paceTxt=s=>mmss(s)+'/mi';
+function buildSession(day,adjust){
+  const {w,phase,deload,N}=planInfo(day),d=dow(day),p=P();
+  const T=p.goalRun||toSec('16:00'),M=T/2;
+  let vol=(deload?.8:1)*(phase==='Taper'?.6:1);
+  const L=latestVals();
+  const B=[];const add=(name,secs,detail,kind='work',reps=null)=>B.push({name,secs,detail,kind,reps});
+  let title,type,sub;
+  if(adjust==='stop'){title='Recovery';type='recovery';add('Recovery walk',20*60,'Easy walk, nasal breathing. Keep it truly easy.');add('Mobility flow',10*60,'Hips, ankles, thoracic spine, hamstrings.');sub='30 min · readiness red'}
+  else{
+    const cau=adjust==='cau';if(cau)vol*=.7;
+    if(d===0){
+      let n,dist,f;
+      if(phase==='Base'){n=4+Math.min(2,w);dist=400;f=.96}else if(phase==='Build'||phase==='Maintain'){n=3+Math.min(2,Math.floor(w/3));dist=800;f=.98}else if(phase==='Sharpen'){n=8;dist=400;f=.94}else{n=4;dist=400;f=1}
+      n=Math.max(3,Math.round(n*vol));if(cau)f=1.06;
+      const tgt=Math.round(M*dist/1609.34*f);
+      title=`Intervals ${n} × ${dist} m`;type='run';sub=`Target ${mmss(tgt)} per rep · goal pace ${paceTxt(M)}`;
+      add('Warm-up',600,'Easy jog, then leg swings, high knees and A-skips.','warm');
+      for(let i=1;i<=n;i++){add(`Rep ${i} of ${n}: ${dist} m`,tgt,`Hit ${mmss(tgt)}. Strong and relaxed.`);if(i<n)add('Recovery jog',dist===400?90:120,'Walk or jog. Breathe it down.','rest')}
+      add('Cool-down',300,'Easy jog or walk.','warm');
+    }else if(d===1||d===4){
+      const isA=d===1;
+      if(isA){
+        const ev=L.strengthEv,max=L[ev];const [sets,pct]=phase==='Base'?[5,.5]:phase==='Build'||phase==='Maintain'?[6,.6]:phase==='Sharpen'?[4,.7]:[3,.5];
+        const n=Math.max(2,Math.round(sets*vol)),reps=Math.max(5,Math.round(max*pct));
+        title=`Strength A: ${EV[ev].short}`;type='strength';sub=`${n} × ${reps} ${EV[ev].short.toLowerCase()} + core`;
+        add('Warm-up',300,'Arm circles, scap push-ups, inchworms.','warm');
+        for(let i=1;i<=n;i++){add(`${EV[ev].short}: set ${i} of ${n}`,null,ev==='hrpu'?'Chest to floor, lift hands, full lockout.':'Chest to fist height, full lockout, straight body.','work',reps);add('Rest',60,'Shake it out.','rest')}
+        const cev=L.coreEv;
+        for(let i=1;i<=3;i++){if(cev==='plank'){const h=Math.max(20,Math.round(L.plank*.6/5)*5);add(`Plank hold ${i} of 3`,h,'Forearms, straight line from head to heels.')}else{add(`${EV[cev].short}: set ${i} of 3`,null,'Steady test cadence.','work',Math.max(8,Math.round(L[cev]*.55)))}if(i<3)add('Rest',60,'','rest')}
+      }else{
+        const rounds=Math.max(2,Math.round((phase==='Base'?3:phase==='Taper'?2:4)*vol));
+        const cev=L.coreEv,cn=cev==='plank'?'Plank':EV[cev].short;
+        title='Strength B: circuit';type='hiit';sub=`${rounds} rounds · 40 s on, 20 s off`;
+        add('Warm-up',300,'Jumping jacks, squats, arm swings.','warm');
+        for(let r=1;r<=rounds;r++){for(const [n,dd] of [[L.strengthEv==='hrpu'?'Hand-release push-ups':'Push-ups','Max quality reps'],['Air squats','Hips below knees'],['Mountain climbers','Fast feet, flat back'],[cn,'Test form']]){add(`Round ${r}: ${n}`,40,dd);add('Rest',20,'','rest')}if(r<rounds)add('Round rest',60,'','rest')}
+      }
+    }else if(d===2){
+      const m=Math.round(Math.min(40,20+2*w)*vol);title=`Easy run ${m} min`;type='run';sub=`Conversational, about ${paceTxt(M*1.25)} + mobility`;
+      add('Easy run',m*60,`Easy pace around ${paceTxt(M*1.25)}. You should be able to talk.`);add('Mobility',8*60,'Calves, hips, hamstrings, thoracic spine.','warm');
+    }else if(d===3){
+      if(p.cardio==='hamr'){const n=Math.max(4,Math.round(6*vol));title=`HAMR repeats ${n} × 60 s`;type='run';sub='20 m shuttles at goal level, 60 s rest';add('Warm-up',600,'Easy jog, dynamic drills, 4 practice turns.','warm');for(let i=1;i<=n;i++){add(`Shuttle rep ${i} of ${n}`,60,'20 m shuttles. Plant, turn low, drive out.');if(i<n)add('Rest',60,'','rest')}add('Cool-down',300,'','warm')}
+      else{const m=Math.max(8,Math.round((phase==='Base'?12:phase==='Sharpen'?20:phase==='Taper'?10:18)*vol));const pace=cau?M*1.2:M*1.08;title=`Tempo run ${m} min`;type='run';sub=`Comfortably hard, about ${paceTxt(pace)}`;add('Warm-up',600,'Easy jog and drills.','warm');add('Tempo',m*60,`Hold about ${paceTxt(pace)}. Comfortably hard.`);add('Cool-down',300,'','warm')}
+    }else if(d===5){
+      const m=Math.round(Math.min(55,30*1.08**w)*vol);title=`Long run ${m} min`;type='run';sub=`Easy, about ${paceTxt(M*1.3)}`;add('Long easy run',m*60,`Easy pace around ${paceTxt(M*1.3)}. Builds the engine for 2 miles.`);
+    }else{title='Rest day';type='rest';sub='Walk, stretch, sleep 7–9 hours';add('Optional mobility',10*60,'Easy full-body stretch.','warm')}
+  }
+  const mins=Math.round(sum(B.map(b=>b.secs!=null?b.secs:(b.reps||10)*2.5))/60);
+  return {day,title,type,sub,blocks:B,mins,phase,w,N,adjust:adjust||null};
+}
+const doneOn=d=>S.logs.some(l=>l.date===d);
+function weekStreak(){
+  const t=today();let k=0,n=0;
+  const cnt=s=>S.logs.filter(l=>{const x=dBetween(s,l.date);return x>=0&&x<7}).length;
+  const thisWk=cnt(monday(t));
+  for(let i=thisWk>=3?0:1;i<60;i++){if(cnt(addD(monday(t),-7*i))>=3)n++;else break}
+  return {n,thisWk};
+}
+const goalFor=(g,pts)=>{const i=RUNP.indexOf(pts);return GROUPS[g].runS[i<0?6:i]};
+
+/* ---------- toast / sheet ---------- */
+let toastT=0;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+function openSheet(html,after){const s=$('#sheet');s.innerHTML='<div class="grab"></div>'+html;$('#scrim').classList.add('on');s.classList.add('on');after&&after(s);const f=s.querySelector('input,button,select');f&&f.focus({preventScroll:true})}
+function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on')}
+$('#scrim').addEventListener('click',closeSheet);
+const segHtml=(id,opts,val)=>`<div class="seg" id="${id}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${String(v)===String(val)}">${l}</button>`).join('')}</div>`;
+function bindSeg(root,id,cb){const el=root.querySelector('#'+id);if(!el)return;el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb&&cb(b.dataset.v)})}
+const segVal=(root,id)=>root.querySelector('#'+id+' [aria-pressed=true]')?.dataset.v;
+
+/* ---------- audio / voice ---------- */
+let AC=null;
+function unlockAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(e){}}
+function beep(f=880,d=.12){if(!P().beep||!AC)return;try{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type='square';g.gain.value=.08;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+function say(t){if(!P().voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+
+/* ---------- render: preflight ---------- */
+function drawDial(val,zone){
+  const c=130,cy=132,R=104,a0=135,sw=270,rad=d=>d*Math.PI/180;
+  const pt=(deg,r)=>[c+r*Math.cos(rad(deg)),cy+r*Math.sin(rad(deg))];
+  const ang=v=>a0+sw*v/100;
+  const arc=(v1,v2,r)=>{const [x1,y1]=pt(ang(v1),r),[x2,y2]=pt(ang(v2),r);return `M${x1.toFixed(1)} ${y1.toFixed(1)}A${r} ${r} 0 ${ang(v2)-ang(v1)>180?1:0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`};
+  let s=`<circle cx="${c}" cy="${cy}" r="${R+14}" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>`;
+  s+=`<path d="${arc(0,33,R+6)}" stroke="#ff6f61" stroke-width="7" fill="none"/><path d="${arc(34,66,R+6)}" stroke="#f4bd3b" stroke-width="7" fill="none"/><path d="${arc(67,100,R+6)}" stroke="#46d384" stroke-width="7" fill="none"/>`;
+  for(let v=0;v<=100;v+=5){const maj=v%10===0,[x1,y1]=pt(ang(v),R-(maj?12:6)),[x2,y2]=pt(ang(v),R);s+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#fff" stroke-width="${maj?2:1}" opacity="${maj?.9:.5}"/>`;if(v%20===0){const [tx,ty]=pt(ang(v),R-26);s+=`<text x="${tx.toFixed(1)}" y="${(ty+5).toFixed(1)}" fill="#c9d6f8" font-size="13" text-anchor="middle" font-family="Saira Condensed,sans-serif">${v}</text>`}}
+  if(val!=null){const [nx,ny]=pt(ang(val),R-8),col={go:'#46d384',cau:'#f4bd3b',stop:'#ff6f61'}[zone];
+    s+=`<line x1="${c}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#ff5a1f" stroke-width="4" stroke-linecap="round"/><circle cx="${c}" cy="${cy}" r="9" fill="#ff5a1f"/><circle cx="${c}" cy="${cy}" r="3.5" fill="#0b3a9c"/>`;
+    s+=`<text x="${c}" y="${cy+58}" fill="#fff" font-size="54" font-weight="700" text-anchor="middle" font-family="Saira Condensed,sans-serif">${val}</text><text x="${c}" y="${cy+80}" fill="${col}" font-size="15" font-weight="600" text-anchor="middle" font-family="Saira,sans-serif">READINESS</text>`;
+  }else{s+=`<circle cx="${c}" cy="${cy}" r="9" fill="rgba(255,255,255,.4)"/><text x="${c}" y="${cy+62}" fill="#fff" font-size="40" font-weight="700" text-anchor="middle" font-family="Saira Condensed,sans-serif">— —</text><text x="${c}" y="${cy+84}" fill="#c9d6f8" font-size="14" text-anchor="middle" font-family="Saira,sans-serif">No check-in yet today</text>`}
+  $('#dial').innerHTML=s;
+}
+function renderPreflight(){
+  const p=P(),c=todayCheck(),r=readiness(c),z=zoneOf(r),t=today();
+  $('#hello').textContent=`Preflight, ${p.callsign}`;
+  $('#todayLbl').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  drawDial(r,z);
+  $('#verdict').innerHTML=z?`${esc(ZONE[z].t)}<small>${esc(ZONE[z].s)}</small>`:'Check in to get today’s call<small>Sleep, soreness, stress and energy: 60 seconds.</small>';
+  $('#checkBtn').textContent=c?'Redo preflight check':'Run preflight check';
+  $('#demoBanner').innerHTML=p.demo?`<div class="banner"><span>You’re viewing sample data for “Ridge.”</span><button class="btn sm" type="button" id="setupBtn">Set up mine</button></div>`:'';
+  const lt=latestTest(),ts=testsSorted(),g=myG();
+  const sc=lt?scoreTest(lt,g):null,prev=ts.length>1?scoreTest(ts[ts.length-2],g):null;
+  const days=dBetween(t,p.testDate),st=weekStreak();
+  $('#stats').innerHTML=`<div><div class="lab">Projected PFRA</div><div class="big">${sc?fmtPts(sc.total):'—'}</div><div class="note">${sc?esc(sc.cat)+(prev?` · ${sc.total-prev.total>=0?'+':''}${fmtPts(sc.total-prev.total)}`:''):'Log a practice test'}</div></div><div><div class="lab">Test day</div><div class="big">${days>=0?days:'—'}</div><div class="note">${days>=0?'days · '+nice(p.testDate):'Set a new date'}</div></div><div><div class="lab">Streak</div><div class="big">${st.n}</div><div class="note">weeks · ${st.thisWk}/3 this week</div></div>`;
+  const ses=buildSession(t,z&&z!=='go'?z:null);
+  $('#todayCard').innerHTML=`<div class="kicker">Today’s sortie · ${esc(ses.phase)} week ${Math.min(ses.w+1,ses.N)} of ${ses.N}</div><h2>${esc(ses.title)}</h2><div class="muted small">${esc(ses.sub)} · about ${ses.mins} min</div>${ses.adjust?`<div class="adj">${ses.adjust==='cau'?'Throttled for a yellow readiness: about 30% less volume, easy effort.':'Swapped for recovery after a red readiness.'}</div>`:''}<div class="row"><button class="btn org" type="button" id="startToday">${doneOn(t)?'Do it again':'Start sortie'}</button><button class="btn ghost" type="button" id="logToday">Log it manually</button></div>`;
+  $('#startToday').onclick=()=>openPlayer(ses);
+  $('#logToday').onclick=()=>logSheet({title:ses.title,kind:ses.type==='strength'?'strength':ses.type==='hiit'?'hiit':ses.type==='rest'||ses.type==='recovery'?'mobility':'run',mins:ses.mins});
+  const ms=monday(t),L='MTWTFSS';
+  $('#weekStrip').innerHTML=R26.slice(0,7).map(i=>{const d=addD(ms,i),s=buildSession(d,null);return `<div class="${doneOn(d)?'done':''} ${d===t?'now':''}" title="${esc(s.title)}"><b>${L[i]}</b>${pd(d).getDate()}</div>`}).join('');
+  $('#streakLbl').textContent=`${st.thisWk} of 3 sorties logged`;
+  if(sc){const steps=nextSteps(lt,g).filter(s=>!s.maxed).sort((a,b)=>b.score-a.score).slice(0,2);$('#homeOpt').innerHTML=steps.length?`<ul class="list opt">${steps.map(s=>`<li><div class="gain">+${fmtPts(s.gain)}</div><div class="grow"><b>${esc(stepText(s))}</b><div class="note">${s.min?'Gets you to the minimum':'Next row on the chart'}</div></div></li>`).join('')}</ul>`:'<p class="muted">Every component is maxed. Hold the line.</p>'}
+  else $('#homeOpt').innerHTML='<p class="muted small">Log a practice test on the PFRA tab to see where your next points are.</p>';
+  const ls=loadStats(),mx=Math.max(...ls.daily,1);
+  $('#loadBars').innerHTML=ls.daily.map((v,i)=>`<i class="${v?'':'z'}" style="height:${Math.max(3,v/mx*100)}%" title="${nice(addD(t,i-27))}: ${v}"></i>`).join('');
+  const a=ls.acwr,az=a==null?null:a<.8?['Low','']:a<=1.3?['Sweet spot','go']:a<=1.5?['Caution','cau']:['Spike','stop'];
+  $('#acwrTag').className='tag '+(az?az[1]:'');$('#acwrTag').textContent=a==null?'Not enough data':`Ratio ${a.toFixed(2)} · ${az[0]}`;
+  const pos=a==null?null:clamp(a/2,0,1)*100;
+  $('#acwrZone').innerHTML=`<span style="width:40%;background:var(--sky)"></span><span style="width:25%;background:color-mix(in srgb,var(--go) 55%,transparent)"></span><span style="width:10%;background:color-mix(in srgb,var(--cau) 60%,transparent)"></span><span style="width:25%;background:color-mix(in srgb,var(--stop) 50%,transparent)"></span>`;
+  $('#acwrMk').innerHTML=pos!=null?`<div class="marker" style="left:${pos}%">${a.toFixed(2)}</div>`:'';
+  $('#acwrNote').textContent=a==null?'Log a few weeks of sessions to see your acute-to-chronic load ratio.':`This week’s load is ${a.toFixed(2)}× your 4-week average. Ratios above about 1.5 are linked to more overuse injuries; ramp gradually.`;
+  const sb=$('#setupBtn');if(sb)sb.onclick=()=>profileSheet(true);
+}
+$('#checkBtn').addEventListener('click',()=>checkSheet());
+
+function checkSheet(){
+  const c=todayCheck()||{sleepH:7,sleepQ:3,soreness:2,stress:2,energy:3};
+  const scale=(id,label,lo,hi,v)=>`<div class="field"><label>${label} <span class="note">${lo} → ${hi}</span></label>${segHtml(id,[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],v)}</div>`;
+  openSheet(`<h2>Preflight check</h2><div class="field"><label for="ckSleep">Sleep last night (hours)</label><div class="step"><button type="button" data-d="-0.5" aria-label="Less sleep">−</button><input class="inp" id="ckSleep" inputmode="decimal" value="${c.sleepH}"><button type="button" data-d="0.5" aria-label="More sleep">+</button></div></div>${scale('ckQ','Sleep quality','poor','great',c.sleepQ)}${scale('ckSore','Muscle soreness','none','severe',c.soreness)}${scale('ckStress','Stress','calm','maxed out',c.stress)}${scale('ckEn','Energy','drained','charged',c.energy)}<button class="btn org wide" type="button" id="ckSave">Get today’s call</button><p class="note">Readiness blends these answers with your training-load ratio. No wearable needed.</p>`,s=>{
+    s.querySelectorAll('.step button').forEach(b=>b.onclick=()=>{const i=s.querySelector('#ckSleep');i.value=clamp((parseFloat(i.value)||0)+parseFloat(b.dataset.d),0,14)});
+    ['ckQ','ckSore','ckStress','ckEn'].forEach(id=>bindSeg(s,id));
+    s.querySelector('#ckSave').onclick=()=>{const n={date:today(),sleepH:clamp(parseFloat(s.querySelector('#ckSleep').value)||0,0,14),sleepQ:+segVal(s,'ckQ'),soreness:+segVal(s,'ckSore'),stress:+segVal(s,'ckStress'),energy:+segVal(s,'ckEn')};S.checkins=S.checkins.filter(x=>x.date!==n.date).concat(n);save();closeSheet();render();const z=zoneOf(readiness(n));toast(`Readiness ${readiness(n)} · ${ZONE[z].t}`)};
+  });
+}
+
+/* ---------- log sheets ---------- */
+$('#fab').addEventListener('click',()=>openSheet(`<h2>Log</h2><div class="pick"><button type="button" data-a="w">Workout<span>Run, strength, ruck, other</span></button><button type="button" data-a="c">Preflight check<span>Today’s readiness</span></button><button type="button" data-a="t">Practice test<span>Score it on the PFRA tab</span></button><button type="button" data-a="b">Waist measure<span>Waist-to-height ratio</span></button></div>`,s=>s.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(a==='w')logSheet();else if(a==='c')checkSheet();else if(a==='b')waistSheet();else{closeSheet();location.hash='pfra'}})));
+const KINDS=[['run','Run'],['strength','Strength'],['hiit','Circuit'],['ruck','Ruck'],['mobility','Mobility'],['other','Other']];
+function logSheet(pre={}){
+  const k=pre.kind||'run';
+  openSheet(`<h2>Log workout</h2><div class="field"><label>Type</label>${segHtml('lgK',KINDS,k)}</div><div class="field"><label for="lgT">Title</label><input class="inp" id="lgT" value="${esc(pre.title||'')}" placeholder="Easy run"></div><div class="row" style="align-items:flex-start"><div class="field grow"><label for="lgD">Date</label><input class="inp" type="date" id="lgD" value="${today()}" max="${today()}"></div><div class="field grow"><label for="lgM">Minutes</label><input class="inp" id="lgM" inputmode="numeric" value="${pre.mins||30}"></div><div class="field grow"><label for="lgX">Miles</label><input class="inp" id="lgX" inputmode="decimal" placeholder="opt."></div></div><div class="field"><label>Effort (RPE 1–10)</label><div class="rpe" id="lgR">${R26.slice(1,11).map(i=>`<button type="button" data-v="${i}" aria-pressed="${i===6}">${i}</button>`).join('')}</div></div><button class="btn org wide" type="button" id="lgSave">Save workout</button>`,s=>{
+    bindSeg(s,'lgK');bindSeg(s,'lgR');
+    s.querySelector('#lgSave').onclick=()=>{const kind=segVal(s,'lgK')||'run',m=parseInt(s.querySelector('#lgM').value,10);if(!(m>0)){toast('Enter minutes');return}const x=parseFloat(s.querySelector('#lgX').value);S.logs.push({id:uid(),date:s.querySelector('#lgD').value||today(),kind,title:s.querySelector('#lgT').value.trim()||KINDS.find(q=>q[0]===kind)[1],mins:m,rpe:+segVal(s,'lgR')||6,dist:x>0?x:null});save();closeSheet();render();toast('Workout saved')};
+  });
+}
+function waistSheet(){
+  const lw=latestWaist(),h=P().height||70;
+  openSheet(`<h2>Waist-to-height</h2><div class="row" style="align-items:flex-start"><div class="field grow"><label for="wW">Waist (in)</label><input class="inp" id="wW" inputmode="decimal" value="${lw?lw.waist:''}" placeholder="34.5"></div><div class="field grow"><label for="wH">Height (in)</label><input class="inp" id="wH" inputmode="decimal" value="${h}"></div></div><p class="big" id="wOut" style="margin:4px 0">—</p><p class="note">Measure at the midpoint between the bottom rib and the top of the hip bone. Height rounds to the nearest half inch; the ratio is cut, not rounded, to two decimals.</p><button class="btn org wide" type="button" id="wSave">Save measurement</button>`,s=>{
+    const upd=()=>{const r=whtr(parseFloat(s.querySelector('#wW').value),parseFloat(s.querySelector('#wH').value));s.querySelector('#wOut').textContent=r==null?'—':`${r.toFixed(2)} · ${whtrPts(r)} of 20 pts`};
+    s.querySelectorAll('input').forEach(i=>i.oninput=upd);upd();
+    s.querySelector('#wSave').onclick=()=>{const w=parseFloat(s.querySelector('#wW').value),hh=parseFloat(s.querySelector('#wH').value);if(!(w>15&&hh>40)){toast('Check waist and height');return}S.waist=S.waist.filter(x=>x.date!==today()).concat({date:today(),waist:w,height:hh});P().height=hh;D.waist=w;D.height=hh;save();closeSheet();render();toast('Measurement saved')};
+  });
+}
+
+/* ---------- profile sheet ---------- */
+function profileSheet(fresh){
+  const p=P(),gi=myG();
+  openSheet(`<h2>${fresh?'Set up your profile':'Edit profile'}</h2>
+  <div class="field"><label for="pfCs">Callsign</label><input class="inp" id="pfCs" value="${esc(fresh&&p.demo?'':p.callsign)}" maxlength="16" placeholder="Callsign shown to your squadron"></div>
+  <div class="row" style="align-items:flex-start"><div class="field grow"><label>Chart</label>${segHtml('pfSex',[['M','Male'],['F','Female']],p.sex)}</div><div class="field" style="width:90px"><label for="pfAge">Age</label><input class="inp" id="pfAge" inputmode="numeric" value="${p.age}"></div><div class="field" style="width:96px"><label for="pfH">Height in</label><input class="inp" id="pfH" inputmode="decimal" value="${p.height}"></div></div>
+  <div class="field"><label for="pfTd">Next PFRA date</label><input class="inp" type="date" id="pfTd" value="${p.testDate}"></div>
+  <div class="field"><label>Cardio event</label>${segHtml('pfC',[['run','2-mile run'],['hamr','HAMR']],p.cardio)}</div>
+  <div class="field"><label>Strength event</label>${segHtml('pfS',[['pu','Push-ups'],['hrpu','Hand-release']],p.strength)}</div>
+  <div class="field"><label>Core event</label>${segHtml('pfK',[['su','Sit-ups'],['clrc','Reverse crunch'],['plank','Plank']],p.core)}</div>
+  <div class="field"><label for="pfG">Goal 2-mile time (sets your paces)</label><input class="inp" id="pfG" value="${fresh&&p.demo?'':mmss(p.goalRun)}" placeholder="15:30"><span class="note" id="pfGn"></span></div>
+  ${fresh&&p.demo?'<label class="row small" style="margin-bottom:14px"><input type="checkbox" id="pfClr" checked style="width:20px;height:20px"> Clear the sample tests, workouts and check-ins</label>':''}
+  <button class="btn org wide" type="button" id="pfSave">Save profile</button>`,s=>{
+    ['pfSex','pfC','pfS','pfK'].forEach(id=>bindSeg(s,id,()=>hint()));
+    const gi=s.querySelector('#pfG');let touched=!(fresh&&p.demo);gi.addEventListener('input',()=>{touched=true});
+    const hint=()=>{const g=gIdx(segVal(s,'pfSex'),bucket(parseInt(s.querySelector('#pfAge').value,10)||25)),G=GROUPS[g];if(!touched)gi.value=mmss(G.runS[6]);s.querySelector('#pfGn').textContent=`Your chart: ${mmss(G.runS[0])} = 50 pts, ${mmss(G.runS[6])} = 45 pts, ${mmss(G.runS[20])} = minimum`};
+    s.querySelector('#pfAge').oninput=hint;hint();
+    s.querySelector('#pfSave').onclick=()=>{
+      const age=parseInt(s.querySelector('#pfAge').value,10),h=parseFloat(s.querySelector('#pfH').value),td=s.querySelector('#pfTd').value,gr=toSec(s.querySelector('#pfG').value);
+      if(!(age>=17&&age<=70)){toast('Enter an age from 17 to 70');return}
+      if(!td){toast('Pick your next PFRA date');return}
+      const cs=s.querySelector('#pfCs').value.trim()||'Airman';
+      const clr=s.querySelector('#pfClr')?.checked;
+      Object.assign(p,{callsign:cs,sex:segVal(s,'pfSex'),age,height:h>40?h:p.height,testDate:td,cardio:segVal(s,'pfC'),strength:segVal(s,'pfS'),core:segVal(s,'pfK'),goalRun:gr>0?gr:goalFor(gIdx(segVal(s,'pfSex'),bucket(age)),45)});
+      if(fresh||dBetween(p.planStart,td)<7)p.planStart=monday(today());
+      if(clr){S.tests=[];S.logs=[];S.checkins=[];S.waist=[];S.cheers={}}
+      p.demo=false;D=draft();save();closeSheet();render();toast('Profile saved');
+    };
+  });
+}
+
+/* ---------- render: train ---------- */
+function renderTrain(){
+  const t=today(),pi=planInfo(t),p=P();
+  const ws=addD(monday(t),7*ui.wk);
+  const wInfo=planInfo(ws);
+  $('#planSub').textContent=pi.after?`Test date passed. Maintenance mode until you set your next PFRA.`:`${pi.phase} phase · week ${pi.w+1} of ${pi.N} · PFRA ${nice(p.testDate)} · goal 2-mile ${mmss(p.goalRun)}`;
+  const N=Math.min(pi.N,16);
+  $('#phaseBar').innerHTML=Array.from({length:N},(_,i)=>`<div class="${i<pi.w?'past':i===pi.w?'cur':''}"></div>`).join('');
+  $('#phaseLbl').innerHTML='<span>Base</span><span>Build</span><span>Sharpen</span><span>Taper</span>';
+  $('#wkNum').textContent=`${Math.max(1,wInfo.w+1)} · ${wInfo.phase}${wInfo.deload?' (lighter)':''}`;
+  const z=zoneOf(readiness(todayCheck()));
+  $('#weekList').innerHTML=R26.slice(0,7).map(i=>{const d=addD(ws,i),s=buildSession(d,d===t&&z&&z!=='go'?z:null);return `<div class="day ${d===t?'now':''}"><div class="d"><b>${pd(d).getDate()}</b><span>${pd(d).toLocaleDateString(undefined,{weekday:'short'})}</span></div><div><h3>${esc(s.title)}</h3><p>${esc(s.sub)}${s.type!=='rest'?` · ${s.mins} min`:''}</p></div>${doneOn(d)?'<span class="ok" aria-label="Logged">✓</span>':s.type==='rest'?'':`<button class="btn ghost sm" type="button" data-go="${d}">Start</button>`}</div>`}).join('');
+  $('#weekList').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const d=b.dataset.go;openPlayer(buildSession(d,d===t&&z&&z!=='go'?z:null))});
+}
+$('#wkPrev').addEventListener('click',()=>{ui.wk--;renderTrain()});
+$('#wkNext').addEventListener('click',()=>{ui.wk++;renderTrain()});
+$('#mockBtn').addEventListener('click',()=>mockSetup());
+
+/* ---------- render: PFRA ---------- */
+function draft(){
+  const lt=latestTest(),p=P(),lw=latestWaist();
+  if(lt)return JSON.parse(JSON.stringify({sex:p.sex,b:bucket(p.age),cardio:lt.cardio,strength:lt.strength,core:lt.core,waist:lw?lw.waist:lt.waist,height:p.height}));
+  const G=GROUPS[myG()];
+  return {sex:p.sex,b:bucket(p.age),cardio:{ev:p.cardio,v:p.cardio==='run'?G.runS[10]:G.hamr[10]},strength:{ev:p.strength,v:G[p.strength][12]},core:{ev:p.core,v:G[p.core][12]},waist:lw?lw.waist:null,height:p.height};
+}
+const dg=()=>gIdx(D.sex,D.b);
+function renderPfra(){
+  const g=dg(),sc=scoreTest(D,g);
+  $('#grpLbl').textContent=`${D.sex==='M'?'Male':'Female'}, ${AGES[D.b]} chart`;
+  $('#sexSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===D.sex));
+  $('#ageSel').innerHTML=AGES.map((a,i)=>`<option value="${i}" ${i===D.b?'selected':''}>${a}</option>`).join('');
+  $('#resBox').innerHTML=`<div class="big">${fmtPts(sc.total)}</div><div><div class="cat">${esc(sc.cat)}</div><p>${sc.fails.length?'Below the minimum in '+sc.fails.join(', ')+'. Any component under its minimum fails the test.':'Excellent 90+ · Satisfactory 75–89.9 · Unsatisfactory under 75'}</p></div>`;
+  if(!$('#compList').dataset.built){buildComps();$('#compList').dataset.built=1}
+  updateComps(sc,g);
+  const steps=nextSteps(D,g),live=steps.filter(s=>!s.maxed).sort((a,b)=>b.score-a.score);
+  $('#optList').innerHTML=live.map((s,i)=>`<li><div class="gain">+${fmtPts(s.gain)}</div><div class="grow"><b>${esc(stepText(s))}</b>${i===0?'<span class="best">Best return</span>':''}<div class="note">${s.comp==='body'?'Body composition':COMP[s.comp].name}${s.min?' · reaches the minimum':''}</div></div></li>`).join('')+steps.filter(s=>s.maxed).map(s=>`<li><div class="gain" style="color:var(--go)">Max</div><div class="grow">${esc(stepText(s))}</div></li>`).join('');
+  renderTrend();renderChartTbl(g);
+}
+function compHtml(comp){
+  const C=COMP[comp];
+  return `<div class="comp" id="cp-${comp}"><div class="row"><h3>${C.name}</h3><div class="pts" id="pt-${comp}"></div></div>${segHtml('ev-'+comp,C.evs.map(e=>[e,EV[e].short]),D[comp].ev)}<div class="step" style="margin-top:10px"><button type="button" data-c="${comp}" data-d="-1" aria-label="Decrease">−</button><input class="inp" id="in-${comp}" inputmode="${EV[D[comp].ev].time?'text':'numeric'}" aria-label="${C.name} result"><button type="button" data-c="${comp}" data-d="1" aria-label="Increase">+</button></div><div class="note" id="nt-${comp}" style="margin-top:6px"></div><div class="bar"><i id="br-${comp}"></i><b id="mn-${comp}"></b></div><div class="warn" id="wn-${comp}"></div></div>`;
+}
+function buildComps(){
+  const el=$('#compList');
+  el.innerHTML=['cardio','strength','core'].map(compHtml).join('')+`<div class="comp" id="cp-body"><div class="row"><h3>Body composition</h3><div class="pts" id="pt-body"></div></div><div class="row" style="align-items:flex-start"><div class="field grow" style="margin:0"><label for="in-waist">Waist (in)</label><input class="inp" id="in-waist" inputmode="decimal"></div><div class="field grow" style="margin:0"><label for="in-height">Height (in)</label><input class="inp" id="in-height" inputmode="decimal"></div></div><div class="note" id="nt-body" style="margin-top:6px"></div><div class="bar" style="margin-top:10px;height:8px"><i id="br-body"></i></div></div>`;
+  for(const comp of ['cardio','strength','core']){
+    bindSeg(el,'ev-'+comp,v=>{const G=GROUPS[dg()];D[comp]={ev:v,v:v==='run'?G.runS[10]:v==='hamr'?G.hamr[10]:G[v][12]};const i=$('#in-'+comp);i.inputMode=EV[v].time?'text':'numeric';fillInputs();renderPfra()});
+    const inp=$('#in-'+comp);
+    inp.addEventListener('input',()=>{const e=EV[D[comp].ev];const v=e.time?toSec(inp.value,D[comp].ev==='plank'):parseInt(inp.value,10);D[comp].v=isNaN(v)?null:v;renderPfra()});
+    inp.addEventListener('blur',fillInputs);
+  }
+  el.querySelectorAll('.step button[data-c]').forEach(b=>b.onclick=()=>{const comp=b.dataset.c,e=EV[D[comp].ev],st=e.time?5:1;let v=(D[comp].v||0)+(+b.dataset.d)*st;D[comp].v=Math.max(0,v);fillInputs();renderPfra()});
+  for(const [id,k] of [['in-waist','waist'],['in-height','height']])$('#'+id).addEventListener('input',e=>{const v=parseFloat(e.target.value);D[k]=v>0?v:null;renderPfra()});
+  fillInputs();
+}
+function fillInputs(){
+  for(const comp of ['cardio','strength','core']){const e=EV[D[comp].ev],i=$('#in-'+comp);if(document.activeElement!==i)i.value=D[comp].v==null?'':e.time?mmss(D[comp].v):D[comp].v;el_seg(comp)}
+  if(document.activeElement!==$('#in-waist'))$('#in-waist').value=D.waist??'';
+  if(document.activeElement!==$('#in-height'))$('#in-height').value=D.height??'';
+}
+const el_seg=comp=>$('#ev-'+comp).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===D[comp].ev));
+function updateComps(sc,g){
+  const map={cardio:sc.c,strength:sc.s,core:sc.k};
+  for(const comp of ['cardio','strength','core']){
+    const C=COMP[comp],r=map[comp],e=EV[D[comp].ev],a=e.arr(GROUPS[g]);
+    $('#pt-'+comp).innerHTML=`${fmtPts(r.pts)}<small> / ${C.max}</small>`;
+    $('#br-'+comp).style.width=((r.pts||0)/C.max*100)+'%';
+    $('#mn-'+comp).style.left=(e.pts[e.pts.length-1]/C.max*100)+'%';
+    const f=v=>e.time?mmss(v):v;
+    $('#nt-'+comp).textContent=`${e.name} · max ${e.low?'≤ ':'≥ '}${f(a[0])} · minimum ${e.low?'≤ ':'≥ '}${f(a[a.length-1])} (${e.pts[e.pts.length-1]} pts)${e.time?' · type m:ss':''}`;
+    $('#wn-'+comp).textContent=r.pts===0?'Below minimum: this fails the test.':'';
+  }
+  $('#pt-body').innerHTML=`${fmtPts(sc.b)}<small> / 20</small>`;
+  $('#br-body').style.width=((sc.b||0)/20*100)+'%';
+  $('#nt-body').textContent=sc.ratio==null?'Enter waist and height for waist-to-height points.':`Ratio ${sc.ratio.toFixed(2)} · 0.49 or less earns 20 pts; 0.60 or more earns 0`;
+}
+$('#sexSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;D.sex=b.dataset.v;renderPfra()});
+$('#ageSel').addEventListener('change',e=>{D.b=+e.target.value;renderPfra()});
+$('#saveTest').addEventListener('click',()=>{
+  const sc=scoreTest(D,dg());if(!sc.complete){toast('Enter a result for every event');return}
+  S.tests.push({id:uid(),date:today(),type:'practice',cardio:{...D.cardio},strength:{...D.strength},core:{...D.core},waist:D.waist,height:D.height});
+  if(D.waist&&D.height)S.waist=S.waist.filter(x=>x.date!==today()).concat({date:today(),waist:D.waist,height:D.height});
+  save();render();toast(`Saved: ${fmtPts(sc.total)} · ${sc.cat}`);
+});
+function renderTrend(){
+  const svg=$('#trend'),ts=testsSorted(),g=myG();
+  $('#testList').innerHTML=ts.slice().reverse().map(t=>{const sc=scoreTest(t,g);return `<li><div class="av">${fmtPts(sc.total).split('.')[0]}</div><div class="grow"><b>${nice(t.date)} · ${esc(sc.cat)}</b><div class="note">${esc(EV[t.cardio.ev].short)} ${EV[t.cardio.ev].time?mmss(t.cardio.v):t.cardio.v} · ${esc(EV[t.strength.ev].short)} ${t.strength.v} · ${esc(EV[t.core.ev].short)} ${EV[t.core.ev].time?mmss(t.core.v):t.core.v}${t.waist?` · waist ${t.waist}"`:''}</div></div><button class="btn line sm" type="button" data-del="${t.id}" aria-label="Delete test from ${nice(t.date)}">Delete</button></li>`}).join('')||'<li class="muted small">No tests yet. Enter results above and save.</li>';
+  $('#testList').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{S.tests=S.tests.filter(t=>t.id!==b.dataset.del);save();render();toast('Test deleted')});
+  const W=svg.clientWidth||340,H=180,pl=30,pr=12,pt=14,pb=26;
+  if(ts.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)" font-size="14">Save two or more tests to see your trend</text>`;$('#trendTitle').textContent='Score history';return}
+  const pts=ts.map(t=>({d:t.date,v:scoreTest(t,g).total}));
+  const lo=Math.min(60,...pts.map(p=>p.v))-2,hi=100;
+  const x0=pd(pts[0].d).getTime(),x1=pd(pts[pts.length-1].d).getTime()||x0+1;
+  const X=d=>pl+(pd(d).getTime()-x0)/Math.max(1,x1-x0)*(W-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+  let s='';
+  for(const [v,l] of [[75,'75'],[90,'90']])s+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)" stroke-dasharray="4 4"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${l}</text>`;
+  s+=`<text x="${W-pr}" y="${Y(90)-5}" text-anchor="end" font-size="12" fill="var(--mute)">Excellent</text><text x="${W-pr}" y="${Y(75)-5}" text-anchor="end" font-size="12" fill="var(--mute)">Satisfactory</text>`;
+  s+=`<polyline points="${pts.map(p=>X(p.d).toFixed(1)+','+Y(p.v).toFixed(1)).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  s+=pts.map((p,i)=>`<g><circle cx="${X(p.d)}" cy="${Y(p.v)}" r="14" fill="transparent"><title>${nice(p.d)}: ${fmtPts(p.v)}</title></circle><circle cx="${X(p.d)}" cy="${Y(p.v)}" r="5" fill="var(--bg)" stroke="var(--blue)" stroke-width="2.5" pointer-events="none"/>${i===pts.length-1||i===0?`<text x="${X(p.d)}" y="${Y(p.v)-11}" text-anchor="${i===0?'start':'end'}" font-size="13" font-weight="700" fill="var(--ink)">${fmtPts(p.v)}</text>`:''}<text x="${X(p.d)}" y="${H-8}" text-anchor="${i===0?'start':i===pts.length-1?'end':'middle'}" font-size="12" fill="var(--mute)">${nice(p.d)}</text></g>`).join('');
+  svg.innerHTML=s;
+  const d=pts[pts.length-1].v-pts[0].v;
+  $('#trendTitle').textContent=d>=0?`Up ${fmtPts(d)} points since ${nice(pts[0].d)}`:`Down ${fmtPts(-d)} points since ${nice(pts[0].d)}`;
+}
+const trendRO=new ResizeObserver(()=>{if($('#v-pfra').classList.contains('on'))renderTrend()});trendRO.observe($('#trend'));
+function renderChartTbl(g){
+  const G=GROUPS[g],cur=scoreTest(D,g);
+  const r1=RUNP.map((p,i)=>`<tr class="${cur.c.row===i?'me':''}"><td>${p}</td><td>${G.run[i]}</td><td>${G.hamr[i]}</td></tr>`).join('');
+  const r2=MUSP.map((p,i)=>`<tr class="${cur.s.row===i||cur.k.row===i?'me':''}"><td>${p}</td><td>${G.pu[i]}</td><td>${G.hrpu[i]}</td><td>${G.su[i]}</td><td>${G.clrc[i]}</td><td>${mmss(G.plank[i])}</td></tr>`).join('');
+  $('#chartTbl').innerHTML=`<table class="tbl"><thead><tr><th>Pts</th><th>2-mile ≤</th><th>HAMR ≥</th></tr></thead><tbody>${r1}</tbody></table><table class="tbl" style="margin-top:14px"><thead><tr><th>Pts</th><th>Push</th><th>HRPU</th><th>Sit</th><th>CLRC</th><th>Plank</th></tr></thead><tbody>${r2}</tbody></table><p class="note">Waist-to-height: ≤0.49 = 20, 0.50 = 19, 0.51 = 18, 0.52 = 17, 0.53 = 16, 0.54 = 15, 0.55 = 12.5, 0.56 = 10, 0.57 = 7.5, 0.58 = 5, 0.59 = 2.5, ≥0.60 = 0. Highlighted rows match your entries. Source: PFRA scoring charts, 17 Mar 2026.</p>`;
+}
+
+/* ---------- render: squadron ---------- */
+const MATES=[['Halo','go',5,8.5],['Rook','cau',3,6],['Juno','go',4,4.5],['Tango','go',6,3],['Sable','stop',1,2.5],['Bishop','go',4,2],['Kite','cau',3,1.5],['Vega','go',5,-1]];
+const FEED=[['Halo','finished Intervals 6 × 400 m','2 h',12],['Tango','hit a new plank best: 3:05','5 h',9],['Juno','logged a 4.1 mi long run','yesterday',7],['Bishop','completed a Mock PFRA: 88.5','yesterday',15],['Kite','checked in yellow and took the throttled session','2 d',4]];
+function renderSquad(){
+  const p=P(),dep=p.deployed,myZ=zoneOf(readiness(todayCheck()));
+  const zs=MATES.map(m=>m[1]).concat(p.share!=='private'&&myZ?[myZ]:[]);
+  const cnt=z=>zs.filter(x=>x===z).length,tot=zs.length;
+  $('#rdBar').innerHTML=[['go','#46d384'],['cau','#f4bd3b'],['stop','#ff6f61']].map(([z,c])=>cnt(z)?`<span style="flex:${cnt(z)};background:${c}">${cnt(z)}</span>`:'').join('');
+  $('#rdLbl').innerHTML=`<span>${cnt('go')} cleared</span><span>${cnt('cau')} throttled</span><span>${cnt('stop')} standing down</span><span>${Math.round(cnt('go')/tot*100)}% ready</span>`;
+  $('#depNote').innerHTML=dep?'<div class="banner"><span>Deployed mode is on: feed paused, posting off, location locked.</span></div>':'';
+  const decMi=sum(S.logs.filter(l=>l.date.slice(0,7)===today().slice(0,7)&&l.dist).map(l=>l.dist));
+  const mates=78.4+decMi;
+  $('#chList').innerHTML=`<div class="ch"><div class="row between"><h3>Holiday 150</h3><span class="note">Flight goal · this month</span></div><div class="bar"><i style="width:${clamp(mates/150*100,0,100)}%"></i></div><div class="row between small"><span>${mates.toFixed(1)} of 150 miles</span><span class="muted">You: ${decMi.toFixed(1)} mi</span></div></div><div class="ch"><div class="row between"><h3>Push-up ladder</h3><span class="note">2,500 reps as a flight</span></div><div class="bar"><i style="width:64%;background:var(--org)"></i></div><div class="row between small"><span>1,602 of 2,500</span><span class="muted">Log sets in Strength A</span></div></div>`;
+  const me=p.share==='board'&&!dep;
+  const myImp=(()=>{const ts=testsSorted(),g=myG();if(ts.length<2)return 0;return Math.round((scoreTest(ts[ts.length-1],g).total-scoreTest(ts[0],g).total)*10)/10})();
+  const myS=weekStreak().thisWk;
+  let rows=MATES.map(m=>({cs:m[0],imp:m[3],sor:m[2],me:false}));
+  if(me)rows.push({cs:p.callsign,imp:myImp,sor:myS,me:true});
+  const k=ui.lb;rows.sort((a,b)=>b[k]-a[k]);
+  $('#lbSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===k));
+  $('#lbNote').textContent=k==='imp'?'Change in projected PFRA over the last 10 weeks. Ranked by progress, not raw score.':'Sorties logged this week.';
+  $('#lbList').innerHTML=rows.map((r,i)=>`<li class="${r.me?'me':''}"><span class="n">${i+1}</span><span class="av">${esc(r.cs[0])}</span><span class="grow"><b>${esc(r.cs)}</b>${r.me?' <span class="note">you</span>':''}</span><span class="v">${k==='imp'?(r.imp>0?'+':'')+fmtPts(r.imp):r.sor}</span></li>`).join('')+(me?'':'<li class="note">You’re hidden from the leaderboard by your sharing setting.</li>');
+  $('#wingBox').innerHTML=`<ul class="list"><li><span class="av">R</span><div class="grow"><b>Rook</b><div class="note">Last sortie 3 days ago · readiness yellow</div></div><button class="btn sm" type="button" id="nudge" ${dep?'disabled':''}>Send a nudge</button></li></ul><p class="note" style="margin:0">Wingmen see each other’s readiness color and streak, nothing more.</p>`;
+  $('#nudge').onclick=()=>toast('Demo only: nudges aren’t sent from this prototype');
+  $('#feed').innerHTML=dep?'<li class="muted small">Feed paused in deployed mode.</li>':FEED.map((f,i)=>{const on=!!S.cheers[i];return `<li><span class="av">${f[0][0]}</span><div class="grow"><b>${f[0]}</b> ${esc(f[1])}<div class="note">${f[2]}</div></div><button class="cheer" type="button" data-i="${i}" aria-pressed="${on}">Cheer ${f[3]+(on?1:0)}</button></li>`}).join('');
+  $('#feed').querySelectorAll('.cheer').forEach(b=>b.onclick=()=>{const i=b.dataset.i;S.cheers[i]=!S.cheers[i];save();renderSquad()});
+}
+$('#lbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ui.lb=b.dataset.v;renderSquad()});
+
+/* ---------- render: me ---------- */
+const FEATS=[
+ ['Exact PFRA scoring','All 18 age and sex charts from the 17 March 2026 tables, every event option, minimums, categories and what-if steppers.','Military Fitness Score, AFPC charts'],
+ ['Preflight readiness','A 60-second morning check-in plus training load gives a go, caution or stand-down call.','WHOOP Recovery, Garmin Training Readiness, Oura, Mission Fit'],
+ ['Adaptive flight plan','Periodized to your test date, paced from your goal 2-mile, throttled on rough mornings.','Runna, Garmin Coach, Warfighter’s Fitness Playbook'],
+ ['Points optimizer','Shows the next row on every chart and ranks where effort buys the most points.','New'],
+ ['Mock PFRA','Test-day timers, tap counter, lap splits and a HAMR practice beeper, scored on the spot.','New, guided-run apps'],
+ ['Training-load guard','Acute-to-chronic load from minutes × effort flags spikes linked to overuse injury.','TrainingPeaks, Apple training load, Army H2F'],
+ ['Squadron','Teams, cheers and group challenges; leaderboards rank improvement and consistency.','Ladder, Strava clubs, Army H2F app'],
+ ['Forgiving streaks','Weekly streaks of 3 sorties, so a rest day never breaks the habit.','Apple rings, Duolingo, streak research'],
+ ['Body comp tracker','Waist-to-height points and the waist change to the next point.','myBodyComp, MacroFactor'],
+ ['OPSEC by default','No GPS, no maps, callsigns only; deployed mode locks it all down.','2018 Strava heatmap lessons, DoD geolocation memo'],
+ ['Voice coach','Spoken cues for intervals, rests and countdowns.','Apple Workout Buddy, Ladder']
+];
+const SRC=[['Air Force Culture of Fitness: PFRA overview','https://www.af.mil/Fitness/'],['AFPC PFRA scoring charts (17 Mar 2026)','https://www.afpc.af.mil/Portals/70/documents/FITNESS/Tab%202.%20PFRA%20Scoring%20Charts,%20cao%2017%20Mar%2026.pdf'],['The Warfighter’s Fitness Playbook 2.0','https://www.afpc.af.mil/Portals/70/documents/FITNESS/Tab%204.%20The%20Warfighter%27s%20Fitness%20Playbook%20%202.0%20Feb%202026.pdf'],['Air Force updates fitness test requirements (Jan 2026)','https://www.af.mil/News/Article-Display/Article/4371953/air-force-updates-fitness-test-requirements/'],['New app aims to unify military fitness training','https://www.af.mil/News/Article-Display/Article/4577466/new-app-aims-to-unify-military-fitness-training-across-branches/'],['DoD policy on geolocation in deployed settings (2018)','https://www.army.mil/article/209500']];
+const WEAR=[['Garmin','Space Force chose Garmin for its continuous fitness study'],['Oura Ring','Used across DoD for sleep and fatigue research'],['Apple Health','Workouts, heart rate and sleep'],['WHOOP','Recovery and strain']];
+const PROGS=[['Fitness Reconditioning Program','For Airmen who don’t meet standards'],['Adaptive program','For duty-limiting profiles; follow your provider'],['Pregnancy and postpartum','Air Force Pregnancy & Postpartum Performance Training Guide'],['AFSPECWAR and EOD','Separate occupational charts, not scored here']];
+function renderMe(){
+  const p=P();
+  $('#meAv').textContent=(p.callsign||'A')[0].toUpperCase();$('#meName').textContent=p.callsign;
+  $('#meSub').textContent=`${p.sex==='M'?'Male':'Female'}, ${AGES[bucket(p.age)]} chart · PFRA ${nice(p.testDate)}`;
+  $('#swDep').checked=!!p.deployed;$('#swLoc').checked=!!p.loc&&!p.deployed;$('#swLoc').disabled=!!p.deployed;
+  $('#swVoice').checked=!!p.voice;$('#swBeep').checked=!!p.beep;
+  $('#shareSel').value=p.share;
+  $('#shareLbl').textContent={private:'Nothing leaves this device.',color:'Your readiness color counts toward the flight total.',board:'Readiness color plus improvement and sortie count on the leaderboard.'}[p.share];
+  $('#wearList').innerHTML=WEAR.map(w=>`<li><div class="grow"><b>${w[0]}</b><div class="note">${w[1]}</div></div><span class="tag">Planned</span></li>`).join('');
+  $('#progList').innerHTML=PROGS.map(w=>`<li><div class="grow"><b>${w[0]}</b><div class="note">${w[1]}</div></div></li>`).join('');
+  $('#featList').innerHTML=FEATS.map(f=>`<div class="feat"><b>${f[0]}</b><p>${f[1]}</p><span>Inspired by ${f[2]}</span></div>`).join('');
+  $('#srcList').innerHTML=SRC.map(s=>`<a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a>`).join('');
+}
+$('#editProf').addEventListener('click',()=>profileSheet(false));
+$('#swDep').addEventListener('change',e=>{P().deployed=e.target.checked;if(e.target.checked)P().loc=false;save();render();toast(e.target.checked?'Deployed mode on: location locked, posting paused':'Deployed mode off')});
+$('#swLoc').addEventListener('change',e=>{P().loc=e.target.checked;save();render();if(e.target.checked)toast('Location on for runs only. Routes are never shared.')});
+$('#swVoice').addEventListener('change',e=>{P().voice=e.target.checked;save()});
+$('#swBeep').addEventListener('change',e=>{P().beep=e.target.checked;save()});
+$('#shareSel').addEventListener('change',e=>{P().share=e.target.value;save();render()});
+$('#copyData').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S,null,1));toast('Your data is on the clipboard')}catch(e){toast('Copy isn’t available here')}});
+$('#resetData').addEventListener('click',()=>openSheet(`<h2>Reset app?</h2><p>This erases your profile, tests, workouts and check-ins from this device and reloads the sample data.</p><div class="row"><button class="btn org" type="button" id="rsYes">Erase and reset</button><button class="btn ghost" type="button" id="rsNo">Keep my data</button></div>`,s=>{s.querySelector('#rsNo').onclick=closeSheet;s.querySelector('#rsYes').onclick=()=>{S=demo();D=draft();save();closeSheet();$('#compList').dataset.built='';render();toast('App reset')}}));
+$('#opsecChip').addEventListener('click',()=>{location.hash='me'});
+
+/* ---------- workout player ---------- */
+let PL=null,tick=0;
+function openPlayer(ses){
+  unlockAudio();
+  PL={ses,i:0,left:ses.blocks[0].secs,run:false,last:0,start:Date.now(),elapsed:0};
+  $('#player').classList.add('on');drawPlayer();say(`${ses.title}. ${ses.blocks[0].name}`);
+}
+function drawPlayer(){
+  const pl=PL,b=pl.ses.blocks[pl.i],nx=pl.ses.blocks[pl.i+1];
+  const prog=pl.i/pl.ses.blocks.length*100;
+  $('#player').innerHTML=`<div class="ptop"><b>${esc(pl.ses.title)}</b><button class="x" type="button" id="plX" aria-label="End workout">✕</button></div><div class="prog"><i style="width:${prog}%"></i></div><div class="mid"><div class="nx">Block ${pl.i+1} of ${pl.ses.blocks.length}</div><div class="bn">${esc(b.name)}</div><div class="bd">${esc(b.detail||'')}</div>${b.secs!=null?`<div class="clock ${b.kind==='rest'?'rest':''}" id="plClock">${mmss(pl.left)}</div>`:`<div class="clock">${b.reps} <span style="font-size:30px">reps</span></div>`}<div class="nx">${nx?'Next: '+esc(nx.name)+(nx.secs!=null?' · '+mmss(nx.secs):nx.reps?' · '+nx.reps+' reps':''):'Last block'}</div></div><div class="ctl"><button type="button" id="plPrev" aria-label="Previous block">⏮</button>${b.secs!=null?`<button class="main" type="button" id="plPlay" aria-label="${pl.run?'Pause':'Start'}">${pl.run?'❚❚':'▶'}</button>`:`<button class="main" type="button" id="plDone" aria-label="Set done">✓</button>`}<button type="button" id="plNext" aria-label="Next block">⏭</button></div>`;
+  $('#plX').onclick=()=>finishPlayer(true);
+  $('#plPrev').onclick=()=>gotoBlock(Math.max(0,pl.i-1));
+  $('#plNext').onclick=()=>gotoBlock(pl.i+1);
+  const pp=$('#plPlay');if(pp)pp.onclick=()=>{pl.run=!pl.run;pl.last=performance.now();drawPlayer();if(pl.run)loop()};
+  const dn=$('#plDone');if(dn)dn.onclick=()=>{beep(660);gotoBlock(pl.i+1,true)};
+}
+function gotoBlock(i,auto){
+  const pl=PL;if(!pl)return;
+  if(i>=pl.ses.blocks.length){finishPlayer(false);return}
+  pl.i=i;const b=pl.ses.blocks[i];pl.left=b.secs;
+  if(b.secs==null)pl.run=false;else if(auto||pl.run){pl.run=true;pl.last=performance.now()}
+  drawPlayer();say(b.kind==='rest'?`${b.name}. ${b.secs} seconds`:b.reps?`${b.name}. ${b.reps} reps`:b.name);
+  if(pl.run)loop();
+}
+function loop(){
+  cancelAnimationFrame(tick);
+  const step=now=>{const pl=PL;if(!pl||!pl.run)return;const dt=(now-pl.last)/1000;pl.last=now;const before=Math.ceil(pl.left);pl.left-=dt;const after=Math.ceil(pl.left);
+    if(after!==before&&after<=3&&after>0)beep(after===1?990:770,.08);
+    if(after!==before&&after===10&&pl.ses.blocks[pl.i].secs>=30)say('Ten seconds');
+    if(pl.left<=0){beep(1200,.25);gotoBlock(pl.i+1,true);return}
+    const c=$('#plClock');if(c)c.textContent=mmss(Math.max(0,pl.left));tick=requestAnimationFrame(step)};
+  tick=requestAnimationFrame(step);
+}
+function finishPlayer(early){
+  const pl=PL;if(!pl)return;pl.run=false;cancelAnimationFrame(tick);
+  const mins=Math.max(1,Math.round((Date.now()-pl.start)/60000));
+  const k=pl.ses.type==='strength'?'strength':pl.ses.type==='hiit'?'hiit':pl.ses.type==='rest'||pl.ses.type==='recovery'?'mobility':'run';
+  $('#player').innerHTML=`<div class="ptop"><b>${early?'End sortie':'Sortie complete'}</b><button class="x" type="button" id="plX2" aria-label="Close without saving">✕</button></div><div class="mid" style="justify-content:flex-start;padding-top:20px;text-align:left;align-items:stretch"><div class="bn">${esc(pl.ses.title)}</div><p class="bd">${early?'Save what you did, or discard it.':'Nice work. How hard was it?'}</p><div class="field"><label>Effort (RPE 1–10)</label><div class="rpe" id="fnR">${R26.slice(1,11).map(i=>`<button type="button" data-v="${i}" aria-pressed="${i===(pl.ses.type==='run'?6:7)}">${i}</button>`).join('')}</div></div><div class="row"><div class="field grow"><label for="fnM">Minutes</label><input class="inp" id="fnM" inputmode="numeric" value="${early?mins:Math.max(mins,pl.ses.mins)}"></div><div class="field grow"><label for="fnX">Miles</label><input class="inp" id="fnX" inputmode="decimal" placeholder="optional"></div></div><div class="pbtns"><button class="btn org" type="button" id="fnSave">Save sortie</button><button class="btn" type="button" id="fnDis">Discard</button></div></div>`;
+  const root=$('#player');bindSeg(root,'fnR');
+  const close=()=>{PL=null;$('#player').classList.remove('on');try{speechSynthesis.cancel()}catch(e){}};
+  $('#plX2').onclick=close;$('#fnDis').onclick=close;
+  $('#fnSave').onclick=()=>{const m=parseInt($('#fnM').value,10)||mins,x=parseFloat($('#fnX').value);S.logs.push({id:uid(),date:today(),kind:k,title:pl.ses.title,mins:m,rpe:+segVal(root,'fnR')||6,dist:x>0?x:null});save();close();render();toast('Sortie saved')};
+  if(!early)say('Sortie complete. Nice work.');
+}
+
+/* ---------- mock PFRA ---------- */
+const HAMR_SH=[7,8,8,9,9,10,10,11,11,11,12,12,13,13,13,14,14,15,15,16,16];
+let MK=null;
+function mockSetup(){
+  const p=P();
+  openSheet(`<h2>Mock PFRA</h2><p class="small muted" style="margin-top:-6px">Same order as test day: strength, core, then cardio, with 3-minute rests you can skip.</p><div class="field"><label>Strength</label>${segHtml('mkS',[['pu','Push-ups 1 min'],['hrpu','Hand-release 2 min']],p.strength)}</div><div class="field"><label>Core</label>${segHtml('mkK',[['su','Sit-ups 1 min'],['clrc','Crunch 2 min'],['plank','Plank']],p.core)}</div><div class="field"><label>Cardio</label>${segHtml('mkC',[['run','2-mile run'],['hamr','HAMR beeper']],p.cardio)}</div><button class="btn org wide" type="button" id="mkGo">Begin</button><p class="note">The HAMR beeper uses the standard 20 m multistage cadence (8.5 km/h, +0.5 km/h a level) for practice. Use the official HAMR audio for a test of record.</p>`,s=>{['mkS','mkK','mkC'].forEach(id=>bindSeg(s,id));s.querySelector('#mkGo').onclick=()=>{unlockAudio();MK={s:segVal(s,'mkS'),k:segVal(s,'mkK'),c:segVal(s,'mkC'),step:0,res:{}};closeSheet();$('#player').classList.add('on');mockStep()}});
+}
+function mockSteps(){return [{t:'count',ev:MK.s},{t:'rest'},{t:MK.k==='plank'?'hold':'count',ev:MK.k},{t:'rest'},{t:MK.c==='run'?'run':'hamr',ev:MK.c},{t:'done'}]}
+function mockStep(){
+  cancelAnimationFrame(tick);clearInterval(MK.iv);clearTimeout(MK.to);
+  const st=mockSteps()[MK.step],el=$('#player'),n=mockSteps().length-1;
+  const head=`<div class="ptop"><b>Mock PFRA · ${Math.min(MK.step+1,n)} of ${n}</b><button class="x" type="button" id="mkX" aria-label="Quit mock test">✕</button></div><div class="prog"><i style="width:${MK.step/n*100}%"></i></div>`;
+  const next=()=>{MK.step++;mockStep()};
+  if(st.t==='count'){
+    const e=EV[st.ev];let cnt=0,left=e.secs,on=false,last=0;
+    el.innerHTML=head+`<div class="mid"><div class="bn">${esc(e.name)}</div><div class="clock" id="mkClock">${mmss(left)}</div><button class="tap" type="button" id="mkTap">0</button><div class="nx" id="mkHint">Tap Start, then tap the big button for every good rep.</div></div><div class="pbtns"><button class="btn" type="button" id="mkMinus">−1 rep</button><button class="btn org" type="button" id="mkStart">Start</button><button class="btn" type="button" id="mkNext" disabled>Next</button></div>`;
+    const tap=$('#mkTap'),upd=()=>{tap.textContent=cnt};
+    tap.onclick=()=>{if(!on)return;cnt++;upd()};
+    $('#mkMinus').onclick=()=>{cnt=Math.max(0,cnt-1);upd()};
+    $('#mkStart').onclick=()=>{if(on)return;on=true;last=performance.now();$('#mkStart').disabled=true;say('Go');beep(1100,.2);$('#mkHint').textContent='Count every rep that meets the standard.';
+      const stepf=now=>{if(!MK||!on)return;const b=Math.ceil(left);left-=(now-last)/1000;last=now;const a=Math.ceil(left);if(a!==b&&a<=3&&a>0)beep(800,.08);if(a!==b&&a===30&&e.secs>=60)say('Thirty seconds');
+        if(left<=0){on=false;beep(1200,.4);say(`Time. ${cnt} reps`);$('#mkClock').textContent='0:00';tap.disabled=true;$('#mkNext').disabled=false;$('#mkHint').textContent='Fix the count with −1 if needed, then Next.';return}
+        $('#mkClock').textContent=mmss(left);tick=requestAnimationFrame(stepf)};tick=requestAnimationFrame(stepf)};
+    $('#mkNext').onclick=()=>{MK.res[e.comp]={ev:st.ev,v:cnt};next()};
+  }else if(st.t==='rest'){
+    let left=180;
+    el.innerHTML=head+`<div class="mid"><div class="bn">Rest</div><div class="clock rest" id="mkClock">3:00</div><div class="nx">Next: ${esc(EV[mockSteps()[MK.step+1].ev].name)}</div></div><div class="pbtns"><button class="btn org" type="button" id="mkSkip">Skip rest</button></div>`;
+    MK.iv=setInterval(()=>{left--;const c=$('#mkClock');if(c)c.textContent=mmss(left);if(left<=3&&left>0)beep(800,.08);if(left<=0){clearInterval(MK.iv);beep(1200,.3);next()}},1000);
+    $('#mkSkip').onclick=next;
+  }else if(st.t==='hold'){
+    let t0=0,on=false,val=0;
+    el.innerHTML=head+`<div class="mid"><div class="bn">Forearm plank</div><div class="clock" id="mkClock">0:00</div><div class="nx">Start when you’re in position. Stop the moment form breaks.</div></div><div class="pbtns"><button class="btn org" type="button" id="mkStart">Start</button><button class="btn" type="button" id="mkNext" disabled>Next</button></div>`;
+    $('#mkStart').onclick=()=>{if(!on){on=true;t0=performance.now();$('#mkStart').textContent='Stop';say('Hold');beep(1100,.2);const f=now=>{if(!on)return;val=Math.floor((now-t0)/1000);$('#mkClock').textContent=mmss(val);if(val>0&&val%30===0&&MK.lastSay!==val){MK.lastSay=val;say(mmss(val))}tick=requestAnimationFrame(f)};tick=requestAnimationFrame(f)}else{on=false;beep(1200,.3);$('#mkStart').disabled=true;$('#mkNext').disabled=false;say(`${val} seconds`)}};
+    $('#mkNext').onclick=()=>{MK.res.core={ev:'plank',v:val};next()};
+  }else if(st.t==='run'){
+    let t0=0,on=false,laps=[],val=0;
+    el.innerHTML=head+`<div class="mid"><div class="bn">2-mile run</div><div class="clock" id="mkClock">0:00</div><div class="nx" id="mkProj">Tap Lap every 400 m (8 laps on a standard track).</div><div class="laps" id="mkLaps"></div></div><div class="pbtns"><button class="btn org" type="button" id="mkStart">Start</button><button class="btn" type="button" id="mkLap" disabled>Lap</button><button class="btn" type="button" id="mkFin" disabled>Finish</button></div>`;
+    const draw=now=>{if(!on)return;val=(now-t0)/1000;$('#mkClock').textContent=mmss(Math.floor(val));tick=requestAnimationFrame(draw)};
+    $('#mkStart').onclick=()=>{on=true;t0=performance.now();$('#mkStart').disabled=true;$('#mkLap').disabled=false;$('#mkFin').disabled=false;say('Go');beep(1100,.25);tick=requestAnimationFrame(draw)};
+    $('#mkLap').onclick=()=>{const now=(performance.now()-t0)/1000,prev=laps.length?sum(laps):0;laps.push(now-prev);$('#mkLaps').innerHTML=laps.map((l,i)=>`<span>L${i+1} ${mmss(l)}</span>`).join('');const proj=now/laps.length*8;$('#mkProj').textContent=`Projected finish ${mmss(proj)} · ${evScore('run',myG(),proj).pts} pts`;if(laps.length===8)$('#mkFin').click()};
+    $('#mkFin').onclick=()=>{on=false;val=Math.round((performance.now()-t0)/1000);beep(1200,.4);MK.res.cardio={ev:'run',v:val};say(`Finish. ${Math.floor(val/60)} minutes ${val%60} seconds`);next()};
+  }else if(st.t==='hamr'){
+    let lv=0,sh=0,tot=0,miss=0,on=false;
+    el.innerHTML=head+`<div class="mid"><div class="bn">20 m HAMR</div><div class="clock" id="mkClock">0</div><div class="nx" id="mkLv">Level 1 · shuttle 0 of ${HAMR_SH[0]}</div><div class="nx">Reach the line by each beep. A second miss ends the test.</div></div><div class="pbtns"><button class="btn org" type="button" id="mkStart">Start beeper</button><button class="btn" type="button" id="mkMiss" disabled>Missed beep</button><button class="btn" type="button" id="mkFin" disabled>Stop</button></div>`;
+    const shuttle=()=>{if(!on)return;const sp=8.5+.5*lv,dur=72/sp*1000;MK.to=setTimeout(()=>{if(!on)return;tot++;sh++;miss=Math.max(0,miss);beep(sh>=HAMR_SH[lv]?1300:950,sh>=HAMR_SH[lv]?.35:.15);if(sh>=HAMR_SH[lv]){lv=Math.min(lv+1,HAMR_SH.length-1);sh=0;say(`Level ${lv+1}`)}$('#mkClock').textContent=tot;$('#mkLv').textContent=`Level ${lv+1} · shuttle ${sh} of ${HAMR_SH[lv]}`;shuttle()},dur)};
+    $('#mkStart').onclick=()=>{on=true;$('#mkStart').disabled=true;$('#mkMiss').disabled=false;$('#mkFin').disabled=false;say('Ready. Go');beep(1100,.25);shuttle()};
+    const stop=()=>{on=false;clearTimeout(MK.to);const v=Math.max(0,tot-miss);MK.res.cardio={ev:'hamr',v};say(`${v} shuttles`);next()};
+    $('#mkMiss').onclick=()=>{miss++;if(miss>=2)stop();else toast('Warning: one miss. Next miss ends the test.')};
+    $('#mkFin').onclick=stop;
+  }else{
+    const lw=latestWaist(),t={cardio:MK.res.cardio,strength:MK.res.strength,core:MK.res.core,waist:lw?lw.waist:null,height:P().height};
+    const sc=scoreTest(t,myG());
+    el.innerHTML=head.replace(/Mock PFRA · \d+ of \d+/,'Mock PFRA results')+`<div class="mid" style="justify-content:flex-start;padding-top:12px"><div class="res"><div class="big">${fmtPts(sc.total)}</div><div><div class="cat">${esc(sc.cat)}</div><p>${sc.ratio==null?'No waist measure on file: body composition not counted.':'Includes your latest waist-to-height ratio.'}</p></div></div><ul class="list" style="width:100%;text-align:left">${[['cardio',sc.c,50],['strength',sc.s,15],['core',sc.k,15]].map(([c,r,m])=>`<li><div class="grow"><b>${COMP[c].name}</b><div class="bd small">${esc(EV[t[c].ev].name)}: ${EV[t[c].ev].time?mmss(t[c].v):t[c].v}</div></div><b>${fmtPts(r.pts)} / ${m}</b></li>`).join('')}${sc.b!=null?`<li><div class="grow"><b>Body composition</b><div class="bd small">Ratio ${sc.ratio.toFixed(2)}</div></div><b>${fmtPts(sc.b)} / 20</b></li>`:''}</ul></div><div class="pbtns"><button class="btn org" type="button" id="mkSave">Save as practice test</button><button class="btn" type="button" id="mkDis">Discard</button></div>`;
+    say(`Mock test complete. ${fmtPts(sc.total)} points. ${sc.cat}`);
+    $('#mkSave').onclick=()=>{S.tests.push({id:uid(),date:today(),type:'practice',...JSON.parse(JSON.stringify(t))});save();endMock();D=draft();render();toast('Mock PFRA saved')};
+    $('#mkDis').onclick=endMock;
+  }
+  $('#mkX').onclick=endMock;
+}
+function endMock(){if(MK){clearInterval(MK.iv);clearTimeout(MK.to)}cancelAnimationFrame(tick);MK=null;$('#player').classList.remove('on');try{speechSynthesis.cancel()}catch(e){}}
+
+/* ---------- routing + render ---------- */
+const VIEWS=['preflight','train','pfra','squadron','me'];
+function route(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'preflight';
+  VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
+  document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  $('#views').scrollTop=0;render();
+}
+function render(){
+  const p=P();
+  const chip=$('#opsecChip');chip.classList.toggle('dep',!!p.deployed);chip.querySelector('span').textContent=p.deployed?'Deployed mode':p.loc?'Location: runs only':'Location off';
+  const v=VIEWS.find(x=>$('#v-'+x).classList.contains('on'))||'preflight';
+  ({preflight:renderPreflight,train:renderTrain,pfra:renderPfra,squadron:renderSquad,me:renderMe})[v]();
+}
+addEventListener('hashchange',route);
+addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#sheet').classList.contains('on'))closeSheet()}});
+$('#briefList').innerHTML=FEATS.map(f=>`<li><b>${f[0]}</b><span>${f[1]}</span></li>`).join('');
+
+function start(data){
+  S=(data&&data.S&&data.S.profile)?data.S:(load()||demo());
+  D=(data&&data.D)?data.D:draft();
+  save();route();
+  window.claude?.hot?.snapshot?.(()=>({S,D}));
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
