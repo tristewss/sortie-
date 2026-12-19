@@ -1,5 +1,5 @@
 // Sortie offline cache. Bump the version when files change so phones pick up the update.
-const C = 'sortie-v1';
+const C = 'sortie-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
   './icons/apple-touch-icon.png', './icons/maskable-512.png', './icons/favicon-32.png'];
 

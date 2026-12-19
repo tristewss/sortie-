@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sortie fitness app</title>
-<meta name="claude:search" content="A mobile fitness and readiness app prototype for Air Force Airmen. It scores the Physical Fitness Readiness Assessment from the official charts, runs a morning readiness check, builds a training plan to test day, times a mock test with a rep counter and HAMR beeper, and shows a squadron leaderboard. It looks like a shipped phone app in ultramarine blue and silver with an aircraft airspeed-indicator style readiness gauge. Similar to a PT test calculator, a WHOOP-style readiness tracker or a running plan app.">
+<meta name="claude:search" content="A mobile fitness and readiness app prototype for Air Force Airmen. It scores the Physical Fitness Readiness Assessment from the official charts, runs a morning readiness check, builds a training plan to test day, times a mock test with a rep counter and HAMR beeper, and shows a squadron leaderboard. It looks like a shipped phone app in ultramarine blue and silver with an aircraft airspeed-indicator style readiness gauge. It also has an exercise library with animated demos of every test event. Similar to a PT test calculator, a WHOOP-style readiness tracker or a running plan app.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700;800&family=Saira:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07122b);--panel:light-dark(#f0f1f3,#0d1c40);--line:light-dark(#dcdfe5,#1c3063);--ink:light-dark(#0b1426,#eef2fa);--mute:light-dark(#545f73,#a3b3d6);--ultra:#0b3a9c;--band:light-dark(#0b3a9c,#0b1f52);--blue:light-dark(#0b3a9c,#7ea3ff);--sky:light-dark(#e6ecfa,#13295c);--org:#ff5a1f;--orgInk:light-dark(#c2410c,#ff8a57);--go:light-dark(#157a40,#46d384);--cau:light-dark(#9a6700,#f4bd3b);--stop:light-dark(#c42b1e,#ff6f61);--fd:'Saira Condensed','Arial Narrow',sans-serif;--fb:'Saira',system-ui,-apple-system,sans-serif}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07122b);--panel:light-dark(#f0f1f3,#0d1c40);--line:light-dark(#dcdfe5,#1c3063);--ink:light-dark(#0b1426,#eef2fa);--mute:light-dark(#545f73,#a3b3d6);--ultra:#0b3a9c;--band:light-dark(#0b3a9c,#0b1f52);--blue:light-dark(#0b3a9c,#7ea3ff);--sky:light-dark(#e6ecfa,#13295c);--org:#ff5a1f;--orgInk:light-dark(#c2410c,#ff8a57);--go:light-dark(#157a40,#46d384);--cau:light-dark(#9a6700,#f4bd3b);--stop:light-dark(#c42b1e,#ff6f61);--figN:light-dark(#0b3a9c,#e8eeff);--figF:light-dark(#9db4ea,#5677cf);--figS:light-dark(rgba(11,58,156,.10),rgba(0,0,0,.35));--fd:'Saira Condensed','Arial Narrow',sans-serif;--fb:'Saira',system-ui,-apple-system,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
@@ -33,7 +33,7 @@ a{color:var(--blue)}
 <body>
 <style>
 .stage{height:100%;display:flex;align-items:center;justify-content:center;gap:56px;padding:24px;background:#0b3a9c linear-gradient(115deg,#0b3a9c 0 55%,#0a3288 55% 100%)}
-.phone{position:relative;width:min(420px,100%);height:min(880px,100%);background:var(--bg);border-radius:34px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 10px #071d55,0 30px 80px rgba(0,0,0,.45)}
+.phone{position:relative;width:min(420px,100%);height:min(880px,100%);background:var(--bg);border-radius:34px;overflow:hidden;overflow:clip;display:flex;flex-direction:column;box-shadow:0 0 0 10px #071d55,0 30px 80px rgba(0,0,0,.45)}
 .brief{width:400px;color:#fff;max-height:100%;overflow:auto;padding-right:8px}
 .brief h1{font-size:52px;letter-spacing:.5px}
 .brief>p{color:#d7e1fb;margin:10px 0 22px;font-size:17px}
@@ -64,7 +64,7 @@ a{color:var(--blue)}
 .views{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scroll-behavior:smooth}
 .view{display:none;padding-bottom:96px}.view.on{display:block}
 .pad{padding:18px}
-.sec{padding:18px;border-top:1px solid var(--line)}
+.sec{padding:22px 18px;border-top:1px solid var(--line)}
 .sec h2{font-size:24px;margin-bottom:10px}
 .sec h3{font-size:19px;font-weight:600}
 .muted{color:var(--mute)}
@@ -73,7 +73,10 @@ a{color:var(--blue)}
 .row{display:flex;align-items:center;gap:10px}
 .between{justify-content:space-between}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line)}
-.grid3>div{background:var(--bg);padding:12px 12px}
+.grid3>div{background:var(--bg);padding:14px 12px}
+.spark{display:block;width:100%;height:22px;margin-top:6px;overflow:visible}
+.wdots{display:flex;gap:4px;margin-top:9px}.wdots i{width:10px;height:10px;border-radius:50%;background:var(--line)}.wdots i.on{background:var(--org)}
+.mini{height:6px;margin-top:9px}
 .big{font-family:var(--fd);font-weight:700;font-size:34px;line-height:1}
 .lab{font-size:13px;color:var(--mute)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--ultra);color:#fff;font-weight:600}
@@ -105,8 +108,9 @@ a{color:var(--blue)}
 .grow{flex:1}
 .banner{margin:12px 18px 0;padding:10px 12px;border-radius:12px;background:var(--sky);font-size:14px;display:flex;gap:10px;align-items:center;justify-content:space-between}
 .tabs{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
-.tabs a{display:grid;justify-items:center;gap:2px;padding:8px 0 9px;text-decoration:none;color:var(--mute);font-size:12px;font-weight:600;min-height:56px}
-.tabs a svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs a{display:grid;justify-items:center;gap:1px;padding:6px 0 8px;text-decoration:none;color:var(--mute);font-size:12px;font-weight:600;min-height:56px}
+.tabs a svg{width:24px;height:24px;padding:3px 14px;box-sizing:content-box;border-radius:99px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:background .15s}
+.tabs a[aria-current=page] svg{background:var(--sky)}
 .tabs a[aria-current=page]{color:var(--blue)}
 .fab{position:absolute;right:16px;bottom:calc(72px + env(safe-area-inset-bottom,0px));width:56px;height:56px;border-radius:18px;border:0;background:var(--org);color:#1a0800;font-size:30px;font-weight:500;z-index:6;box-shadow:0 8px 20px rgba(255,90,31,.35)}
 </style>
@@ -119,18 +123,23 @@ a{color:var(--blue)}
 
 <section class="view" id="v-preflight" aria-label="Preflight">
 <style>
-.hero{background:var(--band);color:#fff;padding:6px 18px 20px;text-align:center}
+.hero{position:relative;overflow:hidden;background:radial-gradient(110% 62% at 50% 40%,rgba(255,255,255,.11),transparent 64%),var(--band);color:#fff;padding:6px 18px 22px;text-align:center}
+.hero::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(158deg,transparent 31%,rgba(255,255,255,.08) 31.2%,transparent 31.7%),linear-gradient(158deg,transparent 35%,rgba(255,255,255,.05) 35.15%,transparent 35.5%)}
+.hero>*{position:relative}
 .hero .hi{display:flex;justify-content:space-between;align-items:baseline;text-align:left}
 .hero h1{font-size:34px}
 .hero .date{color:#c9d6f8;font-size:14px}
-#dial{width:min(270px,78%);display:block;margin:4px auto 0}
+#dial{width:min(272px,80%);display:block;margin:6px auto 0}
 .verdict{font-family:var(--fd);font-size:24px;font-weight:600;margin-top:2px}
 .verdict small{display:block;font-family:var(--fb);font-size:14px;font-weight:400;color:#c9d6f8;margin-top:2px}
 .hero .btn{margin-top:12px;background:#fff;color:#0b3a9c}
-.today{padding:18px;display:grid;gap:12px}
+.today{margin:18px 18px 6px;padding:16px;border-radius:20px;background:var(--panel);display:grid;gap:10px}
+.prof{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden}
+.prof span{min-width:3px;background:var(--blue)}.prof .warm{background:color-mix(in srgb,var(--blue) 38%,var(--panel))}.prof .rest{background:var(--line)}
+.lg{display:flex;gap:12px;font-size:12px;color:var(--mute);align-items:center}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;background:var(--blue);vertical-align:-1px}.lg i.warm{background:color-mix(in srgb,var(--blue) 38%,var(--panel))}.lg i.rest{background:var(--line)}
 .today .kicker{font-size:14px;color:var(--mute)}
 .today h2{font-size:28px}
-.adj{font-size:14px;padding:8px 10px;border-radius:10px;background:var(--sky)}
+.adj{font-size:14px;padding:8px 10px;border-radius:10px;background:var(--bg)}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
 .week div{padding:8px 0;border-radius:10px;background:var(--panel);font-size:12px;color:var(--mute)}
 .week div b{display:block;font-family:var(--fd);font-size:16px;color:var(--ink)}
@@ -148,7 +157,7 @@ a{color:var(--blue)}
 </style>
 <div class="hero">
   <div class="hi"><h1 id="hello">Preflight</h1><span class="date" id="todayLbl"></span></div>
-  <svg id="dial" viewBox="0 0 260 250" role="img" aria-label="Readiness gauge"></svg>
+  <svg id="dial" viewBox="0 0 260 262" role="img" aria-label="Readiness gauge"></svg>
   <div class="verdict" id="verdict"></div>
   <button class="btn" id="checkBtn" type="button">Run preflight check</button>
 </div>
@@ -162,13 +171,16 @@ a{color:var(--blue)}
 
 <section class="view" id="v-train" aria-label="Train">
 <style>
-.ph{background:var(--band);color:#fff;padding:14px 18px 18px}
+.ph{background:radial-gradient(90% 80% at 85% 0%,rgba(255,255,255,.10),transparent 60%),var(--band);color:#fff;padding:14px 18px 18px}
+.pnav{display:flex;gap:4px;background:rgba(255,255,255,.12);border-radius:12px;padding:3px;margin-bottom:14px}
+.pnav a{flex:1;text-align:center;padding:9px 0;border-radius:9px;color:#dbe5ff;text-decoration:none;font-weight:600;font-size:14px}
+.pnav a[aria-current=page]{background:#fff;color:#0b3a9c}
 .ph h1{font-size:34px}
 .ph p{margin:4px 0 0;color:#c9d6f8;font-size:14px}
 .phases{display:flex;gap:3px;margin-top:14px}
 .phases div{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.2)}
 .phases div.past{background:#8fb0ff}.phases div.cur{background:var(--org)}
-.phl{display:flex;justify-content:space-between;font-size:12px;color:#c9d6f8;margin-top:6px}
+.phl{display:flex;gap:3px;font-size:12px;color:#c9d6f8;margin-top:6px}.phl span{white-space:nowrap}.phl span:last-child{text-align:right}
 .day{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}
 .day .d{font-family:var(--fd);text-align:center;line-height:1.1}
 .day .d b{display:block;font-size:22px}
@@ -182,7 +194,7 @@ a{color:var(--blue)}
 .mock p{margin:0;font-size:15px}
 .mock .btn{background:#1a0800;color:#fff;justify-self:start}
 </style>
-<div class="ph"><h1>Flight plan</h1><p id="planSub"></p><div class="phases" id="phaseBar"></div><div class="phl" id="phaseLbl"></div></div>
+<div class="ph"><nav class="pnav" aria-label="Train sections"><a href="#train" aria-current="page">Flight plan</a><a href="#library">Exercise library</a></nav><h1>Flight plan</h1><p id="planSub"></p><div class="phases" id="phaseBar"></div><div class="phl" id="phaseLbl"></div></div>
 <div class="mock"><h2>Mock PFRA</h2><p>Run the full test like it’s the real thing: timed reps with a tap counter, plank stopwatch, 2-mile lap splits or a HAMR practice beeper. Scored the moment you finish.</p><button class="btn" id="mockBtn" type="button">Start mock test</button></div>
 <div class="row between pad" style="padding-bottom:6px"><h2 style="font-size:24px">Week <span id="wkNum"></span></h2><div class="row"><button class="btn ghost sm" id="wkPrev" type="button" aria-label="Previous week">‹</button><button class="btn ghost sm" id="wkNext" type="button" aria-label="Next week">›</button></div></div>
 <div id="weekList"></div>
@@ -197,6 +209,9 @@ a{color:var(--blue)}
 .res .big{font-size:64px}
 .res .cat{font-family:var(--fd);font-size:24px;font-weight:600}
 .res p{margin:2px 0 0;font-size:13px;color:#c9d6f8}
+.trk{grid-column:1/-1;position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,rgba(255,255,255,.16) 0 75%,rgba(70,211,132,.45) 75% 90%,rgba(70,211,132,.85) 90%);margin:2px 0 14px}
+.trk i{position:absolute;top:-5px;width:4px;height:18px;border-radius:2px;background:var(--org);transform:translateX(-50%)}
+.trk span{position:absolute;top:12px;font-size:12px;color:#c9d6f8;transform:translateX(-50%)}
 .comp{padding:14px 18px;border-bottom:1px solid var(--line)}
 .comp .row{margin-bottom:8px}
 .comp h3{font-size:19px;font-weight:600;flex:1}
@@ -224,6 +239,21 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 <div class="sec"><h2>Where the points are</h2><p class="note" style="margin:-4px 0 6px">Next row on each chart, ranked by points per unit of improvement (a rough guide)</p><ul class="list opt" id="optList"></ul></div>
 <div class="sec"><h2 id="trendTitle">Score history</h2><svg id="trend" role="img" aria-label="Composite score history"></svg><ul class="list" id="testList"></ul></div>
 <div class="sec"><details><summary>Full chart for your group</summary><div class="scroll" id="chartTbl"></div></details></div>
+</section>
+
+<section class="view" id="v-library" aria-label="Exercise library">
+<style>
+.lib{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 18px 22px}
+.mv{border:0;text-align:left;background:var(--panel);border-radius:18px;padding:6px 6px 12px;display:grid;gap:3px;align-content:start}
+.mv .fig{background:var(--bg);border-radius:13px;margin-bottom:6px}
+.mv i{font-style:normal;font-size:12px;font-weight:700;color:var(--blue);padding:0 6px}
+.mv b{font-family:var(--fd);font-size:20px;font-weight:700;line-height:1.1;padding:0 6px}
+.mv span{font-size:13px;color:var(--mute);padding:0 6px}
+@media (max-width:340px){.lib{grid-template-columns:1fr}}
+</style>
+<div class="ph"><nav class="pnav" aria-label="Train sections"><a href="#train">Flight plan</a><a href="#library" aria-current="page">Exercise library</a></nav><h1>Exercise library</h1><p>Every PFRA event and training move, animated. Tap one for what it works, how it helps and the standard, plus the official Air Force demo video.</p></div>
+<div class="pad"><div class="seg" id="libSeg"><button type="button" data-v="all">All</button><button type="button" data-v="test">Test events</button><button type="button" data-v="drill">Drills</button></div></div>
+<div class="lib" id="libGrid"></div>
 </section>
 
 <section class="view" id="v-squadron" aria-label="Squadron">
@@ -254,7 +284,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 <section class="view" id="v-me" aria-label="Profile and privacy">
 <style>
 .meh{padding:14px 18px;display:flex;gap:14px;align-items:center}
-.meh .av{width:60px;height:60px;font-size:26px;background:var(--ultra);color:#fff}
+.meh .av{width:60px;height:60px;font-size:26px;background:var(--ultra);color:#fff;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--org)}
 .meh h1{font-size:30px}
 .tg{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .tg div{min-width:200px}
@@ -283,7 +313,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
   <div class="tg"><div><b>Voice coach</b><span>Spoken cues for intervals, rests and countdowns</span></div><input type="checkbox" class="sw" id="swVoice" aria-label="Voice coach"></div>
   <div class="tg"><div><b>Sound cues</b><span>Beeps for the last 3 seconds and HAMR shuttles</span></div><input type="checkbox" class="sw" id="swBeep" aria-label="Sound cues"></div>
 </div>
-<div class="sec"><h2>Wearables</h2><p class="small muted" style="margin:0 0 8px">Planned integrations, not connected in this prototype. Readiness works today from your 60-second check-in.</p><ul class="list small" id="wearList"></ul></div>
+<div class="sec"><h2>Link a watch</h2><p class="small muted" style="margin:0 0 8px">How watches and rings will connect. None of these are live in this version; your 60-second check-in covers readiness today.</p><ul class="list small" id="wearList"></ul><p class="note">What Sortie would read: resting heart rate, heart-rate variability where your device shares it, sleep, workouts and steps, to fill in your preflight check and log workouts automatically. Device scores like Body Battery, Readiness or Recovery don’t pass through Apple Health, so Sortie works out its own.</p></div>
 <div class="sec"><h2>Special programs</h2><ul class="list small" id="progList"></ul></div>
 <div class="sec"><h2>Your data</h2><p class="small muted" style="margin:0 0 10px">Stored only in this browser on this device.</p><div class="row" style="flex-wrap:wrap"><button class="btn ghost" id="copyData" type="button">Copy my data</button><button class="btn line" id="resetData" type="button">Reset app</button></div></div>
 <div class="sec"><h2>What it’s built from</h2><div id="featList"></div><h3 style="margin-top:14px">Sources</h3><div class="src" id="srcList"></div><p class="note">Unofficial concept prototype. Not affiliated with or endorsed by the U.S. Air Force or any government agency. Scores are estimates from the published charts; your official score is the one your unit records.</p></div>
@@ -301,12 +331,17 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 </nav>
 
 <style>
-.scrim{position:absolute;inset:0;background:rgba(3,10,30,.55);z-index:20;display:none}
+.scrim{position:absolute;inset:0;background:rgba(3,10,30,.55);z-index:31;display:none}
 .scrim.on{display:block}
-.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;z-index:21;padding:8px 18px calc(18px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .22s ease}
-.sheet.on{transform:none}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;z-index:32;padding:8px 18px calc(18px + env(safe-area-inset-bottom,0px));transform:translateY(105%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
+.sheet.on{transform:none;visibility:visible;transition:transform .22s ease}
 .sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 .sheet h2{font-size:28px;margin-bottom:12px}
+.sheet h3{font-size:18px;font-weight:600;margin:16px 0 6px}
+.chips span{display:inline-block;background:var(--sky);color:var(--blue);font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;margin:0 6px 6px 0}
+.dots{margin:4px 0 4px;padding-left:20px}.dots li{margin:5px 0;font-size:15px}
+.mvh{background:var(--panel);border-radius:18px;margin-bottom:14px;padding:4px}
+.fig{display:block;width:100%;height:auto}.fig line{stroke-linecap:round}.fig .n{stroke:var(--figN)}.fig .f{stroke:var(--figF)}.fig .nh{fill:var(--figN)}.fig .fs{fill:var(--figS)}.fig .g{stroke:var(--line);stroke-width:2}.fig .ln{stroke:var(--org);stroke-width:3}
 .pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .pick button{min-height:72px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);text-align:left;padding:10px 12px;font-weight:600}
 .pick button span{display:block;font-size:13px;font-weight:400;color:var(--mute)}
@@ -333,6 +368,8 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .player .clock{font-family:var(--fd);font-size:min(30vw,112px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .player .clock.rest{color:#8fb0ff}
 .player .nx{color:#9fb3e6;font-size:14px}
+.pdemo{border:0;background:rgba(255,255,255,.06);border-radius:18px;width:min(230px,62vw);padding:4px 4px 6px;color:#c9d6f8;font-size:13px;font-weight:600;--figN:#fff;--figF:#6f8fe0;--figS:rgba(0,0,0,.3);--line:rgba(255,255,255,.2)}
+.player .mid.dm .clock{font-size:min(22vw,84px)}
 .player .ctl{display:flex;justify-content:center;gap:14px;align-items:center}
 .player .ctl button{width:60px;height:60px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:22px}
 .player .ctl button.main{width:84px;height:84px;background:var(--org);color:#1a0800;font-size:30px}
@@ -445,6 +482,7 @@ const EV={
   clrc:{name:'Cross-leg reverse crunch, 2 min',short:'Reverse crunch',comp:'core',arr:G=>G.clrc,pts:MUSP,eff:2,unit:'reps',secs:120},
   plank:{name:'Forearm plank',short:'Plank',comp:'core',time:true,arr:G=>G.plank,pts:MUSP,eff:10,unit:'s'}
 };
+const EVMV={pu:'pushup',hrpu:'hrpu',su:'situp',clrc:'clrc',plank:'plank',run:'run2',hamr:'hamr'};
 const COMP={cardio:{name:'Cardiorespiratory',max:50,evs:['run','hamr']},strength:{name:'Muscular strength',max:15,evs:['pu','hrpu']},core:{name:'Core endurance',max:15,evs:['su','clrc','plank']}};
 
 function evScore(ev,g,v){
@@ -554,7 +592,7 @@ function buildSession(day,adjust){
   const T=p.goalRun||toSec('16:00'),M=T/2;
   let vol=(deload?.8:1)*(phase==='Taper'?.6:1);
   const L=latestVals();
-  const B=[];const add=(name,secs,detail,kind='work',reps=null)=>B.push({name,secs,detail,kind,reps});
+  const B=[];const add=(name,secs,detail,kind='work',reps=null,mv=null)=>B.push({name,secs,detail,kind,reps,mv});
   let title,type,sub;
   if(adjust==='stop'){title='Recovery';type='recovery';add('Recovery walk',20*60,'Easy walk, nasal breathing. Keep it truly easy.');add('Mobility flow',10*60,'Hips, ankles, thoracic spine, hamstrings.');sub='30 min · readiness red'}
   else{
@@ -565,8 +603,8 @@ function buildSession(day,adjust){
       n=Math.max(3,Math.round(n*vol));if(cau)f=1.06;
       const tgt=Math.round(M*dist/1609.34*f);
       title=`Intervals ${n} × ${dist} m`;type='run';sub=`Target ${mmss(tgt)} per rep · goal pace ${paceTxt(M)}`;
-      add('Warm-up',600,'Easy jog, then leg swings, high knees and A-skips.','warm');
-      for(let i=1;i<=n;i++){add(`Rep ${i} of ${n}: ${dist} m`,tgt,`Hit ${mmss(tgt)}. Strong and relaxed.`);if(i<n)add('Recovery jog',dist===400?90:120,'Walk or jog. Breathe it down.','rest')}
+      add('Warm-up',600,'Easy jog, then leg swings, high knees and A-skips.','warm',null,'highknees');
+      for(let i=1;i<=n;i++){add(`Rep ${i} of ${n}: ${dist} m`,tgt,`Hit ${mmss(tgt)}. Strong and relaxed.`,'work',null,'run2');if(i<n)add('Recovery jog',dist===400?90:120,'Walk or jog. Breathe it down.','rest')}
       add('Cool-down',300,'Easy jog or walk.','warm');
     }else if(d===1||d===4){
       const isA=d===1;
@@ -575,24 +613,24 @@ function buildSession(day,adjust){
         const n=Math.max(2,Math.round(sets*vol)),reps=Math.max(5,Math.round(max*pct));
         title=`Strength A: ${EV[ev].short}`;type='strength';sub=`${n} × ${reps} ${EV[ev].short.toLowerCase()} + core`;
         add('Warm-up',300,'Arm circles, scap push-ups, inchworms.','warm');
-        for(let i=1;i<=n;i++){add(`${EV[ev].short}: set ${i} of ${n}`,null,ev==='hrpu'?'Chest to floor, lift hands, full lockout.':'Chest to fist height, full lockout, straight body.','work',reps);add('Rest',60,'Shake it out.','rest')}
+        for(let i=1;i<=n;i++){add(`${EV[ev].short}: set ${i} of ${n}`,null,ev==='hrpu'?'Chest to floor, lift hands, full lockout.':'Chest to fist height, full lockout, straight body.','work',reps,EVMV[ev]);add('Rest',60,'Shake it out.','rest')}
         const cev=L.coreEv;
-        for(let i=1;i<=3;i++){if(cev==='plank'){const h=Math.max(20,Math.round(L.plank*.6/5)*5);add(`Plank hold ${i} of 3`,h,'Forearms, straight line from head to heels.')}else{add(`${EV[cev].short}: set ${i} of 3`,null,'Steady test cadence.','work',Math.max(8,Math.round(L[cev]*.55)))}if(i<3)add('Rest',60,'','rest')}
+        for(let i=1;i<=3;i++){if(cev==='plank'){const h=Math.max(20,Math.round(L.plank*.6/5)*5);add(`Plank hold ${i} of 3`,h,'Forearms, straight line from head to heels.','work',null,'plank')}else{add(`${EV[cev].short}: set ${i} of 3`,null,'Steady test cadence.','work',Math.max(8,Math.round(L[cev]*.55)),EVMV[cev])}if(i<3)add('Rest',60,'','rest')}
       }else{
         const rounds=Math.max(2,Math.round((phase==='Base'?3:phase==='Taper'?2:4)*vol));
         const cev=L.coreEv,cn=cev==='plank'?'Plank':EV[cev].short;
         title='Strength B: circuit';type='hiit';sub=`${rounds} rounds · 40 s on, 20 s off`;
         add('Warm-up',300,'Jumping jacks, squats, arm swings.','warm');
-        for(let r=1;r<=rounds;r++){for(const [n,dd] of [[L.strengthEv==='hrpu'?'Hand-release push-ups':'Push-ups','Max quality reps'],['Air squats','Hips below knees'],['Mountain climbers','Fast feet, flat back'],[cn,'Test form']]){add(`Round ${r}: ${n}`,40,dd);add('Rest',20,'','rest')}if(r<rounds)add('Round rest',60,'','rest')}
+        for(let r=1;r<=rounds;r++){for(const [n,dd,mv] of [[L.strengthEv==='hrpu'?'Hand-release push-ups':'Push-ups','Max quality reps',EVMV[L.strengthEv]],['Air squats','Hips below knees','squat'],['Mountain climbers','Fast feet, flat back','mountain'],[cn,'Test form',EVMV[cev]]]){add(`Round ${r}: ${n}`,40,dd,'work',null,mv);add('Rest',20,'','rest')}if(r<rounds)add('Round rest',60,'','rest')}
       }
     }else if(d===2){
       const m=Math.round(Math.min(40,20+2*w)*vol);title=`Easy run ${m} min`;type='run';sub=`Conversational, about ${paceTxt(M*1.25)} + mobility`;
-      add('Easy run',m*60,`Easy pace around ${paceTxt(M*1.25)}. You should be able to talk.`);add('Mobility',8*60,'Calves, hips, hamstrings, thoracic spine.','warm');
+      add('Easy run',m*60,`Easy pace around ${paceTxt(M*1.25)}. You should be able to talk.`,'work',null,'run2');add('Mobility',8*60,'Calves, hips, hamstrings, thoracic spine.','warm');
     }else if(d===3){
-      if(p.cardio==='hamr'){const n=Math.max(4,Math.round(6*vol));title=`HAMR repeats ${n} × 60 s`;type='run';sub='20 m shuttles at goal level, 60 s rest';add('Warm-up',600,'Easy jog, dynamic drills, 4 practice turns.','warm');for(let i=1;i<=n;i++){add(`Shuttle rep ${i} of ${n}`,60,'20 m shuttles. Plant, turn low, drive out.');if(i<n)add('Rest',60,'','rest')}add('Cool-down',300,'','warm')}
-      else{const m=Math.max(8,Math.round((phase==='Base'?12:phase==='Sharpen'?20:phase==='Taper'?10:18)*vol));const pace=cau?M*1.2:M*1.08;title=`Tempo run ${m} min`;type='run';sub=`Comfortably hard, about ${paceTxt(pace)}`;add('Warm-up',600,'Easy jog and drills.','warm');add('Tempo',m*60,`Hold about ${paceTxt(pace)}. Comfortably hard.`);add('Cool-down',300,'','warm')}
+      if(p.cardio==='hamr'){const n=Math.max(4,Math.round(6*vol));title=`HAMR repeats ${n} × 60 s`;type='run';sub='20 m shuttles at goal level, 60 s rest';add('Warm-up',600,'Easy jog, dynamic drills, 4 practice turns.','warm',null,'highknees');for(let i=1;i<=n;i++){add(`Shuttle rep ${i} of ${n}`,60,'20 m shuttles. Plant, turn low, drive out.','work',null,'hamr');if(i<n)add('Rest',60,'','rest')}add('Cool-down',300,'','warm')}
+      else{const m=Math.max(8,Math.round((phase==='Base'?12:phase==='Sharpen'?20:phase==='Taper'?10:18)*vol));const pace=cau?M*1.2:M*1.08;title=`Tempo run ${m} min`;type='run';sub=`Comfortably hard, about ${paceTxt(pace)}`;add('Warm-up',600,'Easy jog and drills.','warm',null,'highknees');add('Tempo',m*60,`Hold about ${paceTxt(pace)}. Comfortably hard.`,'work',null,'run2');add('Cool-down',300,'','warm')}
     }else if(d===5){
-      const m=Math.round(Math.min(55,30*1.08**w)*vol);title=`Long run ${m} min`;type='run';sub=`Easy, about ${paceTxt(M*1.3)}`;add('Long easy run',m*60,`Easy pace around ${paceTxt(M*1.3)}. Builds the engine for 2 miles.`);
+      const m=Math.round(Math.min(55,30*1.08**w)*vol);title=`Long run ${m} min`;type='run';sub=`Easy, about ${paceTxt(M*1.3)}`;add('Long easy run',m*60,`Easy pace around ${paceTxt(M*1.3)}. Builds the engine for 2 miles.`,'work',null,'run2');
     }else{title='Rest day';type='rest';sub='Walk, stretch, sleep 7–9 hours';add('Optional mobility',10*60,'Easy full-body stretch.','warm')}
   }
   const mins=Math.round(sum(B.map(b=>b.secs!=null?b.secs:(b.reps||10)*2.5))/60);
@@ -612,7 +650,7 @@ const goalFor=(g,pts)=>{const i=RUNP.indexOf(pts);return GROUPS[g].runS[i<0?6:i]
 let toastT=0;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
 function openSheet(html,after){const s=$('#sheet');s.innerHTML='<div class="grab"></div>'+html;$('#scrim').classList.add('on');s.classList.add('on');after&&after(s);const f=s.querySelector('input,button,select');f&&f.focus({preventScroll:true})}
-function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on')}
+function closeSheet(){const sh=$('#sheet');if(sh.contains(document.activeElement))document.activeElement.blur();sh.classList.remove('on');$('#scrim').classList.remove('on')}
 $('#scrim').addEventListener('click',closeSheet);
 const segHtml=(id,opts,val)=>`<div class="seg" id="${id}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${String(v)===String(val)}">${l}</button>`).join('')}</div>`;
 function bindSeg(root,id,cb){const el=root.querySelector('#'+id);if(!el)return;el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb&&cb(b.dataset.v)})}
@@ -626,17 +664,21 @@ function say(t){if(!P().voice||!('speechSynthesis' in window))return;try{speechS
 
 /* ---------- render: preflight ---------- */
 function drawDial(val,zone){
-  const c=130,cy=132,R=104,a0=135,sw=270,rad=d=>d*Math.PI/180;
+  const c=130,cy=131,R=98,a0=135,sw=270,rad=d=>d*Math.PI/180;
   const pt=(deg,r)=>[c+r*Math.cos(rad(deg)),cy+r*Math.sin(rad(deg))];
   const ang=v=>a0+sw*v/100;
   const arc=(v1,v2,r)=>{const [x1,y1]=pt(ang(v1),r),[x2,y2]=pt(ang(v2),r);return `M${x1.toFixed(1)} ${y1.toFixed(1)}A${r} ${r} 0 ${ang(v2)-ang(v1)>180?1:0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`};
-  let s=`<circle cx="${c}" cy="${cy}" r="${R+14}" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>`;
-  s+=`<path d="${arc(0,33,R+6)}" stroke="#ff6f61" stroke-width="7" fill="none"/><path d="${arc(34,66,R+6)}" stroke="#f4bd3b" stroke-width="7" fill="none"/><path d="${arc(67,100,R+6)}" stroke="#46d384" stroke-width="7" fill="none"/>`;
-  for(let v=0;v<=100;v+=5){const maj=v%10===0,[x1,y1]=pt(ang(v),R-(maj?12:6)),[x2,y2]=pt(ang(v),R);s+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#fff" stroke-width="${maj?2:1}" opacity="${maj?.9:.5}"/>`;if(v%20===0){const [tx,ty]=pt(ang(v),R-26);s+=`<text x="${tx.toFixed(1)}" y="${(ty+5).toFixed(1)}" fill="#c9d6f8" font-size="13" text-anchor="middle" font-family="Saira Condensed,sans-serif">${v}</text>`}}
-  if(val!=null){const [nx,ny]=pt(ang(val),R-8),col={go:'#46d384',cau:'#f4bd3b',stop:'#ff6f61'}[zone];
-    s+=`<line x1="${c}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#ff5a1f" stroke-width="4" stroke-linecap="round"/><circle cx="${c}" cy="${cy}" r="9" fill="#ff5a1f"/><circle cx="${c}" cy="${cy}" r="3.5" fill="#0b3a9c"/>`;
-    s+=`<text x="${c}" y="${cy+58}" fill="#fff" font-size="54" font-weight="700" text-anchor="middle" font-family="Saira Condensed,sans-serif">${val}</text><text x="${c}" y="${cy+80}" fill="${col}" font-size="15" font-weight="600" text-anchor="middle" font-family="Saira,sans-serif">READINESS</text>`;
+  let s=`<rect x="4" y="4" width="252" height="254" rx="38" fill="rgba(2,10,36,.22)" stroke="rgba(255,255,255,.14)" stroke-width="1.5"/>`;
+  for(const [x,y] of [[24,24],[236,24],[24,238],[236,238]])s+=`<circle cx="${x}" cy="${y}" r="5" fill="rgba(255,255,255,.16)"/><line x1="${x-3}" y1="${y+3}" x2="${x+3}" y2="${y-3}" stroke="rgba(2,10,36,.55)" stroke-width="1.5"/>`;
+  s+=`<circle cx="${c}" cy="${cy}" r="${R+17}" fill="rgba(2,10,36,.38)" stroke="rgba(255,255,255,.30)" stroke-width="2"/><circle cx="${c}" cy="${cy}" r="${R+11}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1"/>`;
+  s+=`<path d="${arc(0,33,R+5)}" stroke="#ff6f61" stroke-width="7" fill="none"/><path d="${arc(34,66,R+5)}" stroke="#f4bd3b" stroke-width="7" fill="none"/><path d="${arc(67,100,R+5)}" stroke="#46d384" stroke-width="7" fill="none"/>`;
+  for(let v=0;v<=100;v+=5){const maj=v%10===0,[x1,y1]=pt(ang(v),R-(maj?12:6)),[x2,y2]=pt(ang(v),R-1);s+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#fff" stroke-width="${maj?2:1}" opacity="${maj?.9:.5}"/>`;if(v%20===0){const [tx,ty]=pt(ang(v),R-26);s+=`<text x="${tx.toFixed(1)}" y="${(ty+5).toFixed(1)}" fill="#c9d6f8" font-size="13" text-anchor="middle" font-family="Saira Condensed,sans-serif">${v}</text>`}}
+  s+=`<text x="${c}" y="${cy-34}" fill="rgba(255,255,255,.45)" font-size="10" letter-spacing="2" text-anchor="middle" font-family="Saira,sans-serif">SORTIE</text>`;
+  if(val!=null){const [nx,ny]=pt(ang(val),R-8),[tx2,ty2]=pt(ang(val)+180,14),col={go:'#46d384',cau:'#f4bd3b',stop:'#ff6f61'}[zone];
+    s+=`<line x1="${tx2.toFixed(1)}" y1="${ty2.toFixed(1)}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#ff5a1f" stroke-width="4" stroke-linecap="round"/><circle cx="${c}" cy="${cy}" r="9" fill="#ff5a1f"/><circle cx="${c}" cy="${cy}" r="3.5" fill="#0b3a9c"/>`;
+    s+=`<text x="${c}" y="${cy+58}" fill="#fff" font-size="54" font-weight="700" text-anchor="middle" font-family="Saira Condensed,sans-serif">${val}</text><text x="${c}" y="${cy+80}" fill="${col}" font-size="14" font-weight="600" letter-spacing="1" text-anchor="middle" font-family="Saira,sans-serif">READINESS</text>`;
   }else{s+=`<circle cx="${c}" cy="${cy}" r="9" fill="rgba(255,255,255,.4)"/><text x="${c}" y="${cy+62}" fill="#fff" font-size="40" font-weight="700" text-anchor="middle" font-family="Saira Condensed,sans-serif">— —</text><text x="${c}" y="${cy+84}" fill="#c9d6f8" font-size="14" text-anchor="middle" font-family="Saira,sans-serif">No check-in yet today</text>`}
+  s+=`<ellipse cx="${c-34}" cy="${cy-52}" rx="66" ry="30" transform="rotate(-28 ${c-34} ${cy-52})" fill="rgba(255,255,255,.05)"/>`;
   $('#dial').innerHTML=s;
 }
 function renderPreflight(){
@@ -650,9 +692,12 @@ function renderPreflight(){
   const lt=latestTest(),ts=testsSorted(),g=myG();
   const sc=lt?scoreTest(lt,g):null,prev=ts.length>1?scoreTest(ts[ts.length-2],g):null;
   const days=dBetween(t,p.testDate),st=weekStreak();
-  $('#stats').innerHTML=`<div><div class="lab">Projected PFRA</div><div class="big">${sc?fmtPts(sc.total):'—'}</div><div class="note">${sc?esc(sc.cat)+(prev?` · ${sc.total-prev.total>=0?'+':''}${fmtPts(sc.total-prev.total)}`:''):'Log a practice test'}</div></div><div><div class="lab">Test day</div><div class="big">${days>=0?days:'—'}</div><div class="note">${days>=0?'days · '+nice(p.testDate):'Set a new date'}</div></div><div><div class="lab">Streak</div><div class="big">${st.n}</div><div class="note">weeks · ${st.thisWk}/3 this week</div></div>`;
+  const tv=ts.slice(-6).map(t=>scoreTest(t,g).total),pi0=planInfo(t);
+  const spark=tv.length>1?(()=>{const lo=Math.min(...tv)-1,hi=Math.max(...tv)+1;return `<svg class="spark" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"><polyline points="${tv.map((v,i)=>(i/(tv.length-1)*100).toFixed(1)+','+(20-(v-lo)/(hi-lo)*18).toFixed(1)).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`})():'';
+  const wk=Array.from({length:6},(_,i)=>{const ms0=addD(monday(t),-7*(5-i));return S.logs.filter(l=>{const x=dBetween(ms0,l.date);return x>=0&&x<7}).length>=3});
+  $('#stats').innerHTML=`<div><div class="lab">Projected PFRA</div><div class="big">${sc?fmtPts(sc.total):'—'}</div><div class="note">${sc?esc(sc.cat)+(prev?` · ${sc.total-prev.total>=0?'+':''}${fmtPts(sc.total-prev.total)}`:''):'Log a practice test'}</div>${spark}</div><div><div class="lab">Test day</div><div class="big">${days>=0?days:'—'}</div><div class="note">${days>=0?'days · '+nice(p.testDate):'Set a new date'}</div><div class="bar mini"><i style="width:${clamp((pi0.w+1)/pi0.N*100,0,100)}%"></i></div></div><div><div class="lab">Streak</div><div class="big">${st.n}</div><div class="note">weeks · ${st.thisWk}/3 this week</div><div class="wdots" aria-label="Last 6 weeks">${wk.map(o=>`<i class="${o?'on':''}"></i>`).join('')}</div></div>`;
   const ses=buildSession(t,z&&z!=='go'?z:null);
-  $('#todayCard').innerHTML=`<div class="kicker">Today’s sortie · ${esc(ses.phase)} week ${Math.min(ses.w+1,ses.N)} of ${ses.N}</div><h2>${esc(ses.title)}</h2><div class="muted small">${esc(ses.sub)} · about ${ses.mins} min</div>${ses.adjust?`<div class="adj">${ses.adjust==='cau'?'Throttled for a yellow readiness: about 30% less volume, easy effort.':'Swapped for recovery after a red readiness.'}</div>`:''}<div class="row"><button class="btn org" type="button" id="startToday">${doneOn(t)?'Do it again':'Start sortie'}</button><button class="btn ghost" type="button" id="logToday">Log it manually</button></div>`;
+  $('#todayCard').innerHTML=`<div class="kicker">Today’s sortie · ${esc(ses.phase)} week ${Math.min(ses.w+1,ses.N)} of ${ses.N}</div><h2>${esc(ses.title)}</h2><div class="muted small">${esc(ses.sub)} · about ${ses.mins} min</div>${(()=>{const w=b=>b.secs!=null?b.secs:(b.reps||10)*2.5,tot=sum(ses.blocks.map(w));return `<div class="prof" aria-hidden="true">${ses.blocks.map(b=>`<span class="${b.kind}" style="flex:${(w(b)/tot).toFixed(4)}"></span>`).join('')}</div><div class="lg"><span><i class="warm"></i>Warm-up</span><span><i></i>Work</span><span><i class="rest"></i>Recovery</span></div>`})()}${ses.adjust?`<div class="adj">${ses.adjust==='cau'?'Throttled for a yellow readiness: about 30% less volume, easy effort.':'Swapped for recovery after a red readiness.'}</div>`:''}<div class="row"><button class="btn org" type="button" id="startToday">${doneOn(t)?'Do it again':'Start sortie'}</button><button class="btn ghost" type="button" id="logToday">Log it manually</button></div>`;
   $('#startToday').onclick=()=>openPlayer(ses);
   $('#logToday').onclick=()=>logSheet({title:ses.title,kind:ses.type==='strength'?'strength':ses.type==='hiit'?'hiit':ses.type==='rest'||ses.type==='recovery'?'mobility':'run',mins:ses.mins});
   const ms=monday(t),L='MTWTFSS';
@@ -740,7 +785,8 @@ function renderTrain(){
   $('#planSub').textContent=pi.after?`Test date passed. Maintenance mode until you set your next PFRA.`:`${pi.phase} phase · week ${pi.w+1} of ${pi.N} · PFRA ${nice(p.testDate)} · goal 2-mile ${mmss(p.goalRun)}`;
   const N=Math.min(pi.N,16);
   $('#phaseBar').innerHTML=Array.from({length:N},(_,i)=>`<div class="${i<pi.w?'past':i===pi.w?'cur':''}"></div>`).join('');
-  $('#phaseLbl').innerHTML='<span>Base</span><span>Build</span><span>Sharpen</span><span>Taper</span>';
+  const ph=Array.from({length:N},(_,i)=>planInfo(addD(p.planStart,7*i)).phase),grp=[];ph.forEach(x=>{const l=grp[grp.length-1];if(l&&l[0]===x)l[1]++;else grp.push([x,1])});
+  $('#phaseLbl').innerHTML=grp.map(([x,n])=>`<span style="flex:${n}">${x}</span>`).join('');
   $('#wkNum').textContent=`${Math.max(1,wInfo.w+1)} · ${wInfo.phase}${wInfo.deload?' (lighter)':''}`;
   const z=zoneOf(readiness(todayCheck()));
   $('#weekList').innerHTML=R26.slice(0,7).map(i=>{const d=addD(ws,i),s=buildSession(d,d===t&&z&&z!=='go'?z:null);return `<div class="day ${d===t?'now':''}"><div class="d"><b>${pd(d).getDate()}</b><span>${pd(d).toLocaleDateString(undefined,{weekday:'short'})}</span></div><div><h3>${esc(s.title)}</h3><p>${esc(s.sub)}${s.type!=='rest'?` · ${s.mins} min`:''}</p></div>${doneOn(d)?'<span class="ok" aria-label="Logged">✓</span>':s.type==='rest'?'':`<button class="btn ghost sm" type="button" data-go="${d}">Start</button>`}</div>`}).join('');
@@ -763,7 +809,7 @@ function renderPfra(){
   $('#grpLbl').textContent=`${D.sex==='M'?'Male':'Female'}, ${AGES[D.b]} chart`;
   $('#sexSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===D.sex));
   $('#ageSel').innerHTML=AGES.map((a,i)=>`<option value="${i}" ${i===D.b?'selected':''}>${a}</option>`).join('');
-  $('#resBox').innerHTML=`<div class="big">${fmtPts(sc.total)}</div><div><div class="cat">${esc(sc.cat)}</div><p>${sc.fails.length?'Below the minimum in '+sc.fails.join(', ')+'. Any component under its minimum fails the test.':'Excellent 90+ · Satisfactory 75–89.9 · Unsatisfactory under 75'}</p></div>`;
+  $('#resBox').innerHTML=`<div class="big">${fmtPts(sc.total)}</div><div><div class="cat">${esc(sc.cat)}</div><p>${sc.fails.length?'Below the minimum in '+sc.fails.join(', ')+'. Any component under its minimum fails the test.':'Excellent 90+ · Satisfactory 75–89.9 · Unsatisfactory under 75'}</p></div><div class="trk" aria-hidden="true"><i style="left:${clamp(sc.total,0,100)}%"></i><span style="left:75%">75</span><span style="left:90%">90</span></div>`;
   if(!$('#compList').dataset.built){buildComps();$('#compList').dataset.built=1}
   updateComps(sc,g);
   const steps=nextSteps(D,g),live=steps.filter(s=>!s.maxed).sort((a,b)=>b.score-a.score);
@@ -772,7 +818,7 @@ function renderPfra(){
 }
 function compHtml(comp){
   const C=COMP[comp];
-  return `<div class="comp" id="cp-${comp}"><div class="row"><h3>${C.name}</h3><div class="pts" id="pt-${comp}"></div></div>${segHtml('ev-'+comp,C.evs.map(e=>[e,EV[e].short]),D[comp].ev)}<div class="step" style="margin-top:10px"><button type="button" data-c="${comp}" data-d="-1" aria-label="Decrease">−</button><input class="inp" id="in-${comp}" inputmode="${EV[D[comp].ev].time?'text':'numeric'}" aria-label="${C.name} result"><button type="button" data-c="${comp}" data-d="1" aria-label="Increase">+</button></div><div class="note" id="nt-${comp}" style="margin-top:6px"></div><div class="bar"><i id="br-${comp}"></i><b id="mn-${comp}"></b></div><div class="warn" id="wn-${comp}"></div></div>`;
+  return `<div class="comp" id="cp-${comp}"><div class="row"><h3>${C.name}</h3><button class="btn ghost sm" type="button" data-how="${comp}">How to</button><div class="pts" id="pt-${comp}"></div></div>${segHtml('ev-'+comp,C.evs.map(e=>[e,EV[e].short]),D[comp].ev)}<div class="step" style="margin-top:10px"><button type="button" data-c="${comp}" data-d="-1" aria-label="Decrease">−</button><input class="inp" id="in-${comp}" inputmode="${EV[D[comp].ev].time?'text':'numeric'}" aria-label="${C.name} result"><button type="button" data-c="${comp}" data-d="1" aria-label="Increase">+</button></div><div class="note" id="nt-${comp}" style="margin-top:6px"></div><div class="bar"><i id="br-${comp}"></i><b id="mn-${comp}"></b></div><div class="warn" id="wn-${comp}"></div></div>`;
 }
 function buildComps(){
   const el=$('#compList');
@@ -784,6 +830,7 @@ function buildComps(){
     inp.addEventListener('blur',fillInputs);
   }
   el.querySelectorAll('.step button[data-c]').forEach(b=>b.onclick=()=>{const comp=b.dataset.c,e=EV[D[comp].ev],st=e.time?5:1;let v=(D[comp].v||0)+(+b.dataset.d)*st;D[comp].v=Math.max(0,v);fillInputs();renderPfra()});
+  el.querySelectorAll('[data-how]').forEach(b=>b.onclick=()=>moveSheet(EVMV[D[b.dataset.how].ev]));
   for(const [id,k] of [['in-waist','waist'],['in-height','height']])$('#'+id).addEventListener('input',e=>{const v=parseFloat(e.target.value);D[k]=v>0?v:null;renderPfra()});
   fillInputs();
 }
@@ -884,10 +931,11 @@ const FEATS=[
  ['Forgiving streaks','Weekly streaks of 3 sorties, so a rest day never breaks the habit.','Apple rings, Duolingo, streak research'],
  ['Body comp tracker','Waist-to-height points and the waist change to the next point.','myBodyComp, MacroFactor'],
  ['OPSEC by default','No GPS, no maps, callsigns only; deployed mode locks it all down.','2018 Strava heatmap lessons, DoD geolocation memo'],
- ['Voice coach','Spoken cues for intervals, rests and countdowns.','Apple Workout Buddy, Ladder']
+ ['Voice coach','Spoken cues for intervals, rests and countdowns.','Apple Workout Buddy, Ladder'],
+ ['Exercise library','Animated demos of every test event and training move, with the standard, what it works and why it matters.','Ladder video demos, official Air Force demo videos']
 ];
 const SRC=[['Air Force Culture of Fitness: PFRA overview','https://www.af.mil/Fitness/'],['AFPC PFRA scoring charts (17 Mar 2026)','https://www.afpc.af.mil/Portals/70/documents/FITNESS/Tab%202.%20PFRA%20Scoring%20Charts,%20cao%2017%20Mar%2026.pdf'],['The Warfighter’s Fitness Playbook 2.0','https://www.afpc.af.mil/Portals/70/documents/FITNESS/Tab%204.%20The%20Warfighter%27s%20Fitness%20Playbook%20%202.0%20Feb%202026.pdf'],['Air Force updates fitness test requirements (Jan 2026)','https://www.af.mil/News/Article-Display/Article/4371953/air-force-updates-fitness-test-requirements/'],['New app aims to unify military fitness training','https://www.af.mil/News/Article-Display/Article/4577466/new-app-aims-to-unify-military-fitness-training-across-branches/'],['DoD policy on geolocation in deployed settings (2018)','https://www.army.mil/article/209500']];
-const WEAR=[['Garmin','Space Force chose Garmin for its continuous fitness study'],['Oura Ring','Used across DoD for sleep and fatigue research'],['Apple Health','Workouts, heart rate and sleep'],['WHOOP','Recovery and strain']];
+const WEAR=[['Apple Watch','Through Apple Health. Apple only opens health data to installed apps, so this needs the App Store version.','App Store version'],['Garmin','Garmin Connect copies heart rate, sleep and workouts into Apple Health and Health Connect, so it rides the same link.','Same link'],['Oura and WHOOP','Oura shares into Apple Health and Health Connect; WHOOP into Apple Health.','Same link'],['Android watches','Through Health Connect. Needs the Google Play version.','Play Store version'],['Bluetooth heart-rate strap','Live heart rate during workouts in Chrome on Android or a computer. Safari on iPhone can’t connect Bluetooth devices.','Web, Android only']];
 const PROGS=[['Fitness Reconditioning Program','For Airmen who don’t meet standards'],['Adaptive program','For duty-limiting profiles; follow your provider'],['Pregnancy and postpartum','Air Force Pregnancy & Postpartum Performance Training Guide'],['AFSPECWAR and EOD','Separate occupational charts, not scored here']];
 function renderMe(){
   const p=P();
@@ -897,7 +945,7 @@ function renderMe(){
   $('#swVoice').checked=!!p.voice;$('#swBeep').checked=!!p.beep;
   $('#shareSel').value=p.share;
   $('#shareLbl').textContent={private:'Nothing leaves this device.',color:'Your readiness color counts toward the flight total.',board:'Readiness color plus improvement and sortie count on the leaderboard.'}[p.share];
-  $('#wearList').innerHTML=WEAR.map(w=>`<li><div class="grow"><b>${w[0]}</b><div class="note">${w[1]}</div></div><span class="tag">Planned</span></li>`).join('');
+  $('#wearList').innerHTML=WEAR.map(w=>`<li><div class="grow"><b>${w[0]}</b><div class="note">${w[1]}</div></div><span class="tag" style="white-space:nowrap">${w[2]}</span></li>`).join('');
   $('#progList').innerHTML=PROGS.map(w=>`<li><div class="grow"><b>${w[0]}</b><div class="note">${w[1]}</div></div></li>`).join('');
   $('#featList').innerHTML=FEATS.map(f=>`<div class="feat"><b>${f[0]}</b><p>${f[1]}</p><span>Inspired by ${f[2]}</span></div>`).join('');
   $('#srcList').innerHTML=SRC.map(s=>`<a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a>`).join('');
@@ -922,8 +970,9 @@ function openPlayer(ses){
 function drawPlayer(){
   const pl=PL,b=pl.ses.blocks[pl.i],nx=pl.ses.blocks[pl.i+1];
   const prog=pl.i/pl.ses.blocks.length*100;
-  $('#player').innerHTML=`<div class="ptop"><b>${esc(pl.ses.title)}</b><button class="x" type="button" id="plX" aria-label="End workout">✕</button></div><div class="prog"><i style="width:${prog}%"></i></div><div class="mid"><div class="nx">Block ${pl.i+1} of ${pl.ses.blocks.length}</div><div class="bn">${esc(b.name)}</div><div class="bd">${esc(b.detail||'')}</div>${b.secs!=null?`<div class="clock ${b.kind==='rest'?'rest':''}" id="plClock">${mmss(pl.left)}</div>`:`<div class="clock">${b.reps} <span style="font-size:30px">reps</span></div>`}<div class="nx">${nx?'Next: '+esc(nx.name)+(nx.secs!=null?' · '+mmss(nx.secs):nx.reps?' · '+nx.reps+' reps':''):'Last block'}</div></div><div class="ctl"><button type="button" id="plPrev" aria-label="Previous block">⏮</button>${b.secs!=null?`<button class="main" type="button" id="plPlay" aria-label="${pl.run?'Pause':'Start'}">${pl.run?'❚❚':'▶'}</button>`:`<button class="main" type="button" id="plDone" aria-label="Set done">✓</button>`}<button type="button" id="plNext" aria-label="Next block">⏭</button></div>`;
+  $('#player').innerHTML=`<div class="ptop"><b>${esc(pl.ses.title)}</b><button class="x" type="button" id="plX" aria-label="End workout">✕</button></div><div class="prog"><i style="width:${prog}%"></i></div><div class="mid ${b.mv?'dm':''}">${b.mv?`<button class="pdemo" type="button" id="plDemo" aria-label="How to do ${esc(MV[b.mv].name)}">${demoMarkup(b.mv)}How to</button>`:''}<div class="nx">Block ${pl.i+1} of ${pl.ses.blocks.length}</div><div class="bn">${esc(b.name)}</div><div class="bd">${esc(b.detail||'')}</div>${b.secs!=null?`<div class="clock ${b.kind==='rest'?'rest':''}" id="plClock">${mmss(pl.left)}</div>`:`<div class="clock">${b.reps} <span style="font-size:30px">reps</span></div>`}<div class="nx">${nx?'Next: '+esc(nx.name)+(nx.secs!=null?' · '+mmss(nx.secs):nx.reps?' · '+nx.reps+' reps':''):'Last block'}</div></div><div class="ctl"><button type="button" id="plPrev" aria-label="Previous block">⏮</button>${b.secs!=null?`<button class="main" type="button" id="plPlay" aria-label="${pl.run?'Pause':'Start'}">${pl.run?'❚❚':'▶'}</button>`:`<button class="main" type="button" id="plDone" aria-label="Set done">✓</button>`}<button type="button" id="plNext" aria-label="Next block">⏭</button></div>`;
   $('#plX').onclick=()=>finishPlayer(true);
+  const pd0=$('#plDemo');if(pd0){pd0.onclick=()=>moveSheet(b.mv,true);mountDemos($('#player'))}
   $('#plPrev').onclick=()=>gotoBlock(Math.max(0,pl.i-1));
   $('#plNext').onclick=()=>gotoBlock(pl.i+1);
   const pp=$('#plPlay');if(pp)pp.onclick=()=>{pl.run=!pl.run;pl.last=performance.now();drawPlayer();if(pl.run)loop()};
@@ -963,7 +1012,7 @@ const HAMR_SH=[7,8,8,9,9,10,10,11,11,11,12,12,13,13,13,14,14,15,15,16,16];
 let MK=null;
 function mockSetup(){
   const p=P();
-  openSheet(`<h2>Mock PFRA</h2><p class="small muted" style="margin-top:-6px">Same order as test day: strength, core, then cardio, with 3-minute rests you can skip.</p><div class="field"><label>Strength</label>${segHtml('mkS',[['pu','Push-ups 1 min'],['hrpu','Hand-release 2 min']],p.strength)}</div><div class="field"><label>Core</label>${segHtml('mkK',[['su','Sit-ups 1 min'],['clrc','Crunch 2 min'],['plank','Plank']],p.core)}</div><div class="field"><label>Cardio</label>${segHtml('mkC',[['run','2-mile run'],['hamr','HAMR beeper']],p.cardio)}</div><button class="btn org wide" type="button" id="mkGo">Begin</button><p class="note">The HAMR beeper uses the standard 20 m multistage cadence (8.5 km/h, +0.5 km/h a level) for practice. Use the official HAMR audio for a test of record.</p>`,s=>{['mkS','mkK','mkC'].forEach(id=>bindSeg(s,id));s.querySelector('#mkGo').onclick=()=>{unlockAudio();MK={s:segVal(s,'mkS'),k:segVal(s,'mkK'),c:segVal(s,'mkC'),step:0,res:{}};closeSheet();$('#player').classList.add('on');mockStep()}});
+  openSheet(`<h2>Mock PFRA</h2><p class="small muted" style="margin-top:-6px">Same order as test day: strength, core, then cardio, with 3-minute rests you can skip.</p><div class="field"><label>Strength</label>${segHtml('mkS',[['pu','Push-ups 1 min'],['hrpu','Hand-release 2 min']],p.strength)}</div><div class="field"><label>Core</label>${segHtml('mkK',[['su','Sit-ups 1 min'],['clrc','Crunch 2 min'],['plank','Plank']],p.core)}</div><div class="field"><label>Cardio</label>${segHtml('mkC',[['run','2-mile run'],['hamr','HAMR beeper']],p.cardio)}</div><button class="btn org wide" type="button" id="mkGo">Begin</button><p class="note">The HAMR beeper uses the standard 20 m multistage cadence (8.5 km/h, +0.5 km/h a level) for practice. Use the official HAMR audio for a test of record. Your score is your last successful shuttle.</p>`,s=>{['mkS','mkK','mkC'].forEach(id=>bindSeg(s,id));s.querySelector('#mkGo').onclick=()=>{unlockAudio();MK={s:segVal(s,'mkS'),k:segVal(s,'mkK'),c:segVal(s,'mkC'),step:0,res:{}};closeSheet();$('#player').classList.add('on');mockStep()}});
 }
 function mockSteps(){return [{t:'count',ev:MK.s},{t:'rest'},{t:MK.k==='plank'?'hold':'count',ev:MK.k},{t:'rest'},{t:MK.c==='run'?'run':'hamr',ev:MK.c},{t:'done'}]}
 function mockStep(){
@@ -1000,12 +1049,13 @@ function mockStep(){
     $('#mkLap').onclick=()=>{const now=(performance.now()-t0)/1000,prev=laps.length?sum(laps):0;laps.push(now-prev);$('#mkLaps').innerHTML=laps.map((l,i)=>`<span>L${i+1} ${mmss(l)}</span>`).join('');const proj=now/laps.length*8;$('#mkProj').textContent=`Projected finish ${mmss(proj)} · ${evScore('run',myG(),proj).pts} pts`;if(laps.length===8)$('#mkFin').click()};
     $('#mkFin').onclick=()=>{on=false;val=Math.round((performance.now()-t0)/1000);beep(1200,.4);MK.res.cardio={ev:'run',v:val};say(`Finish. ${Math.floor(val/60)} minutes ${val%60} seconds`);next()};
   }else if(st.t==='hamr'){
-    let lv=0,sh=0,tot=0,miss=0,on=false;
-    el.innerHTML=head+`<div class="mid"><div class="bn">20 m HAMR</div><div class="clock" id="mkClock">0</div><div class="nx" id="mkLv">Level 1 · shuttle 0 of ${HAMR_SH[0]}</div><div class="nx">Reach the line by each beep. A second miss ends the test.</div></div><div class="pbtns"><button class="btn org" type="button" id="mkStart">Start beeper</button><button class="btn" type="button" id="mkMiss" disabled>Missed beep</button><button class="btn" type="button" id="mkFin" disabled>Stop</button></div>`;
-    const shuttle=()=>{if(!on)return;const sp=8.5+.5*lv,dur=72/sp*1000;MK.to=setTimeout(()=>{if(!on)return;tot++;sh++;miss=Math.max(0,miss);beep(sh>=HAMR_SH[lv]?1300:950,sh>=HAMR_SH[lv]?.35:.15);if(sh>=HAMR_SH[lv]){lv=Math.min(lv+1,HAMR_SH.length-1);sh=0;say(`Level ${lv+1}`)}$('#mkClock').textContent=tot;$('#mkLv').textContent=`Level ${lv+1} · shuttle ${sh} of ${HAMR_SH[lv]}`;shuttle()},dur)};
+    let lv=0,sh=0,on=false;const Rz=[];
+    el.innerHTML=head+`<div class="mid"><div class="bn">20 m HAMR</div><div class="clock" id="mkClock">0</div><div class="nx" id="mkLv">Level 1 · shuttle 0 of ${HAMR_SH[0]}</div><div class="nx" id="mkWarn">Reach the line by each beep. If you’re late, tap Late right after the beep. Three in a row end the test.</div></div><div class="pbtns"><button class="btn org" type="button" id="mkStart">Start beeper</button><button class="btn" type="button" id="mkMiss" disabled>Late</button><button class="btn" type="button" id="mkFin" disabled>Stop</button></div>`;
+    const stop=()=>{on=false;clearTimeout(MK.to);const v=Rz.lastIndexOf(true)+1;MK.res.cardio={ev:'hamr',v};say(`${v} shuttles`);next()};
+    const trail=()=>{let c=0;for(let i=Rz.length-1;i>=0&&!Rz[i];i--)c++;return c};
+    const shuttle=()=>{if(!on)return;const sp=8.5+.5*lv,dur=72/sp*1000;MK.to=setTimeout(()=>{if(!on)return;Rz.push(true);sh++;const up=sh>=HAMR_SH[lv];beep(up?1300:950,up?.35:.15);if(up){lv=Math.min(lv+1,HAMR_SH.length-1);sh=0;say(`Level ${lv+1}`)}$('#mkClock').textContent=Rz.length;$('#mkLv').textContent=`Level ${lv+1} · shuttle ${sh} of ${HAMR_SH[lv]}`;const c=trail();$('#mkWarn').textContent=c?`Warnings in a row: ${c} of 3`:'Reach the line by each beep.';shuttle()},dur)};
     $('#mkStart').onclick=()=>{on=true;$('#mkStart').disabled=true;$('#mkMiss').disabled=false;$('#mkFin').disabled=false;say('Ready. Go');beep(1100,.25);shuttle()};
-    const stop=()=>{on=false;clearTimeout(MK.to);const v=Math.max(0,tot-miss);MK.res.cardio={ev:'hamr',v};say(`${v} shuttles`);next()};
-    $('#mkMiss').onclick=()=>{miss++;if(miss>=2)stop();else toast('Warning: one miss. Next miss ends the test.')};
+    $('#mkMiss').onclick=()=>{if(Rz.length&&Rz[Rz.length-1])Rz[Rz.length-1]=false;const c=trail();$('#mkWarn').textContent=`Warnings in a row: ${c} of 3`;if(c>=3)stop()};
     $('#mkFin').onclick=stop;
   }else{
     const lw=latestWaist(),t={cardio:MK.res.cardio,strength:MK.res.strength,core:MK.res.core,waist:lw?lw.waist:null,height:P().height};
@@ -1019,19 +1069,117 @@ function mockStep(){
 }
 function endMock(){if(MK){clearInterval(MK.iv);clearTimeout(MK.to)}cancelAnimationFrame(tick);MK=null;$('#player').classList.remove('on');try{speechSynthesis.cancel()}catch(e){}}
 
+/* ---------- exercise demos: a small side-view figure, posed by keyframes ---------- */
+const GR=158,LT=46,LN=13,HRD=9.5,UA=25,FA=23,TH=34,SH=33,BODY=TH+SH+LT,ARM=UA+FA;
+const d2r=d=>d*Math.PI/180,r2d=r=>r*180/Math.PI,lerp=(a,b,t)=>a+(b-a)*t;
+const P2=(a,len,an)=>[a[0]+len*Math.cos(d2r(an)),a[1]+len*Math.sin(d2r(an))];
+function ik(a,b,l1,l2,sg){let d=Math.hypot(b[0]-a[0],b[1]-a[1]);d=clamp(d,Math.abs(l1-l2)+.01,l1+l2-.01);const base=r2d(Math.atan2(b[1]-a[1],b[0]-a[0])),cc=clamp((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1),j=P2(a,l1,base+sg*r2d(Math.acos(cc))),e=r2d(Math.atan2(b[1]-j[1],b[0]-j[0]));return [j,P2(j,l2,e),e]}
+function straight(fx,sy){const fy=GR-4,rise=fy-sy,dx=Math.sqrt(BODY*BODY-rise*rise),sh=[fx+dx,sy],th=r2d(Math.atan2(sy-fy,dx));return {hip:P2(sh,LT,th+180),tor:th,foot:[fx,fy]}}
+function mix(p,q,t){const o={};for(const k in p){const a=p[k],b=q[k];o[k]=Array.isArray(a)&&Array.isArray(b)?a.map((v,i)=>lerp(v,b[i],t)):typeof a==='number'&&typeof b==='number'?lerp(a,b,t):a}return o}
+function poseAt(A,t){const K=A.k,tot=sum(K.map(k=>k[1]));let x=t%tot;for(let i=0;i<K.length;i++){const d=K[i][1];if(x<d){let u=x/d;u=u*u*(3-2*u);return mix(K[i][0],K[(i+1)%K.length][0],u)}x-=d}return mix(K[0][0],K[0][0],0)}
+function solve(p){
+  const hip=p.hip,sh=P2(hip,LT,p.tor),head=P2(sh,LN,p.tor+(p.hd||0)),d=[Math.cos(d2r(p.tor)),Math.sin(d2r(p.tor))],n=[-d[1],d[0]];
+  const arm=(hand,al,eb)=>{if(al){const e=P2(sh,UA,al[0]);return [e,P2(e,FA,al[1])]}let tg=hand;if(tg==='chest')tg=[lerp(sh[0],hip[0],.3)+n[0]*7,lerp(sh[1],hip[1],.3)+n[1]*7];const r=ik(sh,tg,UA,FA,eb);return [r[0],r[1]]};
+  const leg=(foot,ll,kb)=>{if(ll){const k=P2(hip,TH,ll[0]);return [k,P2(k,SH,ll[1]),ll[1]]}return ik(hip,foot,TH,SH,kb)};
+  const [e1,h1]=arm(p.hand,p.al,p.eb||1),[e2,h2]=arm(p.hand2||p.hand,p.al2||p.al,p.eb2||p.eb||1);
+  const [k1,a1,s1]=leg(p.foot,p.ll,p.kb||-1),[k2,a2,s2]=leg(p.foot2||p.foot,p.ll2||p.ll,p.kb2||p.kb||-1);
+  return {hip,sh,head,e1,h1,e2,h2,k1,a1,s1,k2,a2,s2};
+}
+function figSvg(J){
+  const f=v=>v.toFixed(1),L=(a,b,w,c)=>`<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke-width="${w}" class="${c}"/>`,ft=(a,sv,c)=>L(a,P2(a,9,sv-90),5.5,c);
+  return `<ellipse cx="${f((J.hip[0]+J.sh[0])/2)}" cy="${GR+1}" rx="46" ry="4" class="fs"/>`+L(J.hip,J.k2,10,'f')+L(J.k2,J.a2,8,'f')+ft(J.a2,J.s2,'f')+L(J.sh,J.e2,8,'f')+L(J.e2,J.h2,6.5,'f')+L(J.hip,J.sh,14,'n')+L(J.hip,J.k1,11,'n')+L(J.k1,J.a1,9,'n')+ft(J.a1,J.s1,'n')+`<circle cx="${f(J.head[0])}" cy="${f(J.head[1])}" r="${HRD}" class="nh"/>`+L(J.sh,J.e1,9,'n')+L(J.e1,J.h1,7.5,'n');
+}
+const ANIM=(()=>{
+  const hp=(o,x)=>Object.assign(o,x);
+  const up=hp(straight(67,GR-2-ARM),{hand:[170,GR-2],eb:1}),dn=hp(straight(67,GR-16),{hand:[170,GR-2],eb:1});
+  const flat=hp(straight(67,GR-11),{hand:[170,GR-2],eb:1}),rel=hp(straight(67,GR-11),{hand:[184,GR-15],eb:1});
+  const suD={hip:[120,GR-10],tor:180,hand:'chest',eb:-1,foot:[153,GR-4],kb:-1},suU={hip:[120,GR-10],tor:292,hand:'chest',eb:-1,foot:[153,GR-4],kb:-1};
+  const clS={hip:[116,GR-9],tor:180,hand:'chest',eb:-1,foot:[183,GR-5],kb:-1},clC={hip:[116,GR-10],tor:197,hand:'chest',eb:-1,foot:[126,GR-46],kb:-1};
+  const pk=dy=>{const o=straight(60,GR-2-UA+dy),s0=P2(o.hip,LT,o.tor);return hp(o,{hand:[s0[0]+23,GR-2],eb:1})};
+  const sqU={hip:[124,GR-70],tor:-88,al:[95,92],foot:[128,GR-4],kb:-1},sqD={hip:[100,GR-30],tor:-52,al:[-8,-4],foot:[128,GR-4],kb:-1};
+  const mb=straight(67,GR-2-ARM),kn=[mb.hip[0]+6,GR-16];
+  const mA=hp(straight(67,GR-2-ARM),{hand:[170,GR-2],eb:1,foot:[67,GR-4],foot2:kn,kb:-1,kb2:-1}),mB=hp(straight(67,GR-2-ARM),{hand:[170,GR-2],eb:1,foot:kn,foot2:[67,GR-4],kb:-1,kb2:-1});
+  const hkA={hip:[120,GR-71],tor:-87,ll:[-2,88],ll2:[92,91],al:[128,70],al2:[52,-30]},hkB={hip:[120,GR-71],tor:-87,ll:[92,91],ll2:[-2,88],al:[52,-30],al2:[128,70]};
+  const rA={hip:[120,GR-68],tor:-80,ll:[62,100],ll2:[118,160],al:[128,62],al2:[48,-35]},rB={hip:[120,GR-68],tor:-80,ll:[118,160],ll2:[62,100],al:[48,-35],al2:[128,62]};
+  return {
+    pushup:{k:[[up,.35],[up,.55],[dn,.12],[dn,.55]]},
+    hrpu:{k:[[up,.3],[up,.6],[flat,.15],[flat,.3],[rel,.3],[rel,.3],[flat,.15],[flat,.6]]},
+    situp:{k:[[suD,.2],[suD,.55],[suU,.1],[suU,.55]]},
+    clrc:{k:[[clS,.25],[clS,.55],[clC,.12],[clC,.55]]},
+    plank:{k:[[pk(0),1.4],[pk(1.5),1.4]]},
+    squat:{k:[[sqU,.3],[sqU,.7],[sqD,.15],[sqD,.7]]},
+    mountain:{k:[[mA,.28],[mB,.28]]},
+    highknees:{k:[[hkA,.26],[hkB,.26]],bob:3},
+    run2:{k:[[rA,.34],[rB,.34]],bob:4,track:1},
+    hamr:{k:[[rA,.3],[rB,.3]],bob:3,travel:1}
+  };
+})();
+const VID='https://www.af.mil/News/Air-Force-TV/videoid/';
+const MV={
+ pushup:{name:'Push-up',kind:'test',comp:'Muscular strength',line:'1 minute · up to 15 pts',works:['Chest','Triceps','Front shoulders','Core'],helps:'Builds pressing strength and a stable trunk you use every time you push, lift or brace. One of two ways to earn the 15 strength points.',std:['Hands slightly wider than your shoulders, feet no more than 12 inches apart, body rigid from head to heels.','Lower until your upper arms are at least parallel to the floor. Your chest may touch lightly but not rest or bounce.','Press back up to locked elbows. Rest only in the up position.','Resting in the down position ends the event at your current count.'],faults:['Stopping short of parallel','Hips sagging or piking','Bouncing off the floor'],vid:['Culture of Fitness: Push Ups · Air Force · 1:17',VID+'1016258/dvpcc/false/'],secs:60,pt:'strength'},
+ hrpu:{name:'Hand-release push-up',kind:'test',comp:'Muscular strength',line:'2 minutes · up to 15 pts',works:['Chest','Triceps','Shoulders','Upper back','Core'],helps:'No bounce, so every rep is full range from the floor. Builds strict strength; the alternative strength event.',std:['Start in the up position, hands flat, index fingers just inside the outer edge of your shoulders.','Lower until your chest, hips and thighs touch the floor together.','Lift both hands off the floor and extend them out to your sides, then bring them back under your shoulders.','Push up as one unit to locked elbows. Rest only in the up position.'],faults:['Hips lagging behind the chest','Hands not clearing the floor','Elbows not locking out'],vid:['Culture of Fitness: Hand Release Push Up · Air Force · 1:12',VID+'1016260/dvpcc/false/'],secs:120,pt:'strength'},
+ situp:{name:'Sit-up',kind:'test',comp:'Core endurance',line:'1 minute · up to 15 pts',works:['Abdominals','Hip flexors'],helps:'Trains trunk endurance for carrying, lifting and sitting tall under load. The original core event.',std:['Knees bent at 90 degrees, feet held or anchored, heels on the ground.','Arms crossed over your chest, hands on your shoulders or upper chest.','Rise until your elbows touch your knees or thighs, then lower until your shoulder blades touch the floor.','Hands stay on your chest the whole time. Rest only in the up position.'],faults:['Hands leaving the chest','Hips lifting off the floor','Grabbing your shirt'],vid:['Culture of Fitness: Sit Ups · Air Force · 1:46',VID+'1016256/dvpcc/false/'],secs:60,pt:'strength'},
+ clrc:{name:'Cross-leg reverse crunch',kind:'test',comp:'Core endurance',line:'2 minutes · up to 15 pts',works:['Lower abdominals','Obliques','Hip flexors'],helps:'Builds lower-ab and rotational control that protects your back. Many Airmen find it easier on the neck than sit-ups.',std:['Lie on your back, legs straight, arms crossed with hands on your shoulders or upper chest.','Keep your lower back on the floor as you bring both legs toward your chest.','Touch one elbow to the opposite thigh, alternating sides each rep.','Return until your legs are fully extended. Rest in the start position.'],faults:['Lower back lifting','Elbow missing the opposite thigh','Legs not fully extending'],vid:['Culture of Fitness: Cross Leg Crunch · Air Force · 1:21',VID+'1016254/dvpcc/false/'],secs:120,pt:'strength'},
+ plank:{name:'Forearm plank',kind:'test',comp:'Core endurance',line:'Max hold · up to 15 pts',works:['Deep core','Abdominals','Shoulders','Glutes'],helps:'Teaches your whole trunk to stay rigid: the same bracing that protects your spine under a ruck or a heavy lift.',std:['Forearms flat, elbows under your shoulders at 90 degrees, feet hip-width apart.','Straight line from head to heels: back flat, knees straight, pelvis neutral.','Hands in fists or flat palms, never clasped. Shaking is fine if your form holds.','Only forearms, hands and toes may touch the floor.'],faults:['Hips sagging or piking','Clasping hands','Knees touching down'],vid:['Forearm Plank instructions · 301st Fighter Wing',"https://www.afrc.af.mil/News/Video/dvpTag/fitness/videoid/825280"],secs:90,pt:'strength'},
+ run2:{name:'2-mile run',kind:'test',comp:'Cardiorespiratory',line:'For time · up to 50 pts',works:['Heart and lungs','Calves','Quads','Glutes'],helps:'Worth half your score. A bigger aerobic engine also means faster recovery between efforts and fewer injuries everywhere else.',std:['Up to a 3-minute warm-up is allowed on test day.','Stay on the marked course the whole way. Pacers are fine with no contact.','Run tall with a slight forward lean and land under your hips.','Relax your shoulders; arms swing front to back at about 90 degrees.'],faults:['Starting too fast','Overstriding with a hard heel strike','Tense, high shoulders'],vid:null,secs:120,pt:'run'},
+ hamr:{name:'20 m HAMR',kind:'test',comp:'Cardiorespiratory',line:'Shuttles · up to 50 pts',works:['Heart and lungs','Legs','Change of direction'],helps:'The alternative cardio event: 20-meter shuttles that speed up every level. It rewards aerobic fitness and clean, efficient turns.',std:['Touch the line with one foot before the beep, and don’t leave before it.','A late or short arrival earns a warning; a good shuttle clears your warnings.','Three warnings in a row end the test. Your score is your last successful shuttle.','Turn low and push off the outside foot instead of rounding wide.'],faults:['Leaving before the beep','Stopping short of the line','Sprinting the early levels'],vid:['Culture of Fitness: HAMR · Air Force · 1:09',VID+'1016253/dvpcc/false/'],secs:120,pt:'run'},
+ squat:{name:'Air squat',kind:'drill',comp:'Legs',line:'Strength B circuit',works:['Quads','Glutes','Hamstrings','Core'],helps:'Stronger legs carry you through the 2-mile and HAMR and make your knees and hips more durable.',std:['Feet about shoulder width, toes slightly out.','Sit your hips back and down until they’re level with or below your knees.','Knees track over your toes; chest up, heels down.','Drive up to stand tall.'],faults:['Heels lifting','Knees caving inward','Rounding the back'],vid:null,secs:40,pt:'hiit'},
+ mountain:{name:'Mountain climber',kind:'drill',comp:'Core and conditioning',line:'Strength B circuit',works:['Core','Hip flexors','Shoulders','Heart and lungs'],helps:'Mixes core endurance with cardio, which carries over to the plank, the crunch and the HAMR at once.',std:['Start in a high plank, hands under your shoulders.','Drive one knee toward your chest, then switch legs quickly.','Keep your hips level with your shoulders.','Breathe steadily; speed comes after form.'],faults:['Hips piking up','Shoulders drifting behind the hands','Bouncing on the toes'],vid:null,secs:40,pt:'hiit'},
+ highknees:{name:'High knees',kind:'drill',comp:'Warm-up drill',line:'Before runs and HAMR',works:['Hip flexors','Calves','Coordination'],helps:'Raises your heart rate and grooves quick, light foot contacts before runs and shuttle work.',std:['Stand tall with a slight forward lean.','Drive your knees to about hip height, one after the other.','Land softly on the balls of your feet.','Pump your arms in rhythm with your legs.'],faults:['Leaning back','Heavy heel landings','Arms crossing your body'],vid:null,secs:30,pt:'run'}
+};
+for(const k in MV)MV[k].anim=ANIM[k];
+for(const k of ['pushup','hrpu','situp','clrc','plank','mountain'])ANIM[k].vb='28 40 184 130';
+const DEMOS=new Map(),RM=matchMedia('(prefers-reduced-motion: reduce)');let demoRAF=0,lastDemo=0;
+const demoMarkup=id=>`<svg class="fig" viewBox="${MV[id].anim.vb||'0 0 240 170'}" data-mv="${id}" role="img" aria-label="${esc(MV[id].name)} demonstration"></svg>`;
+function paintDemo(svg,t){
+  const A=MV[svg.dataset.mv].anim,p=poseAt(A,t);
+  if(A.bob){const half=A.k[0][1],u=(t%half)/half;p.hip=[p.hip[0],p.hip[1]-A.bob*Math.sin(Math.PI*u)]}
+  let g=figSvg(solve(p)),gr=`<line x1="10" x2="230" y1="${GR+.5}" y2="${GR+.5}" class="g"/>`;
+  if(A.track)gr=`<line x1="0" x2="240" y1="${GR+.5}" y2="${GR+.5}" class="g" stroke-dasharray="16 10" stroke-dashoffset="${((t*110)%26).toFixed(1)}"/>`;
+  if(A.travel){const ph=(t%3.4)/3.4,fw=ph<.5,u=fw?ph*2:(ph-.5)*2,x=fw?-62+124*u:62-124*u;g=`<g transform="translate(${(120+x).toFixed(1)} 0) scale(${fw?1:-1} 1) translate(-120 0)">${g}</g>`;gr+=`<line x1="32" x2="32" y1="${GR-12}" y2="${GR+7}" class="ln"/><line x1="208" x2="208" y1="${GR-12}" y2="${GR+7}" class="ln"/>`}
+  svg.innerHTML=gr+g;
+}
+const demoIO=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting)DEMOS.set(e.target,performance.now()-Math.random()*400);else DEMOS.delete(e.target)}if(DEMOS.size&&!demoRAF)demoRAF=requestAnimationFrame(demoTick)});
+function demoTick(now){demoRAF=0;if(!DEMOS.size)return;if(now-lastDemo>32){lastDemo=now;for(const [el,t0] of DEMOS){if(!el.isConnected){DEMOS.delete(el);demoIO.unobserve(el);continue}paintDemo(el,(now-t0)/1000)}}if(DEMOS.size)demoRAF=requestAnimationFrame(demoTick)}
+function mountDemos(root){root.querySelectorAll('svg.fig[data-mv]').forEach(sv=>{const K=MV[sv.dataset.mv].anim.k;paintDemo(sv,K[0][1]+(K[1]?K[1][1]:0)-.001);if(!RM.matches)demoIO.observe(sv)})}
+
+function renderLibrary(){
+  const f=ui.lib||'all';
+  $('#libSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===f));
+  $('#libGrid').innerHTML=Object.keys(MV).filter(id=>f==='all'||MV[id].kind===f).map(id=>{const m=MV[id];return `<button class="mv" type="button" data-id="${id}">${demoMarkup(id)}<i>${m.kind==='test'?'Test event':'Training move'}</i><b>${esc(m.name)}</b><span>${esc(m.line)}</span></button>`}).join('');
+  $('#libGrid').querySelectorAll('button.mv').forEach(b=>b.onclick=()=>moveSheet(b.dataset.id));
+  mountDemos($('#libGrid'));
+}
+$('#libSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ui.lib=b.dataset.v;renderLibrary()});
+function moveSheet(id,fromPlayer){
+  const m=MV[id];if(!m)return;
+  if(fromPlayer&&PL&&PL.run){PL.run=false;cancelAnimationFrame(tick);drawPlayer()}
+  const tr=m.secs>=120?mmss(m.secs):m.secs+' seconds';
+  openSheet(`<div class="mvh">${demoMarkup(id)}</div><h2>${esc(m.name)}</h2><div class="row" style="gap:6px;flex-wrap:wrap;margin:-4px 0 4px"><span class="tag">${m.kind==='test'?'PFRA test event':'Training move'}</span><span class="tag">${esc(m.comp)}</span></div>
+  <h3>What it works</h3><div class="chips">${m.works.map(w=>`<span>${esc(w)}</span>`).join('')}</div>
+  <h3>How it helps you</h3><p style="margin:0">${esc(m.helps)}</p>
+  <h3>${m.kind==='test'?'Standard and form':'Form cues'}</h3><ul class="dots">${m.std.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  <h3>Common mistakes</h3><ul class="dots">${m.faults.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  <div style="display:grid;gap:10px;margin-top:16px">${fromPlayer?'':`<button class="btn org wide" type="button" id="mvTry">Try it: ${tr}</button>`}${m.vid?`<a class="btn line wide" href="${m.vid[1]}" target="_blank" rel="noopener">Watch the official video</a><span class="note" style="text-align:center">${esc(m.vid[0])}. Opens outside the app.</span>`:''}${fromPlayer?'<button class="btn ghost wide" type="button" id="mvBack">Back to workout</button>':''}</div>`,sh=>{
+    mountDemos(sh);
+    const t=sh.querySelector('#mvTry');if(t)t.onclick=()=>{closeSheet();openPlayer({title:m.name,type:m.pt,sub:'',blocks:[{name:m.name,secs:m.secs,detail:m.std[0],kind:'work',mv:id}],mins:Math.max(1,Math.round(m.secs/60)),phase:'',w:0,N:1})};
+    const bk=sh.querySelector('#mvBack');if(bk)bk.onclick=closeSheet;
+  });
+}
+
 /* ---------- routing + render ---------- */
-const VIEWS=['preflight','train','pfra','squadron','me'];
+const VIEWS=['preflight','train','library','pfra','squadron','me'];
 function route(){
   const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'preflight';
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
-  document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  const tv=v==='library'?'train':v;document.querySelectorAll('.tabs a').forEach(a=>{if(a.dataset.v===tv)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   $('#views').scrollTop=0;render();
 }
 function render(){
   const p=P();
   const chip=$('#opsecChip');chip.classList.toggle('dep',!!p.deployed);chip.querySelector('span').textContent=p.deployed?'Deployed mode':p.loc?'Location: runs only':'Location off';
   const v=VIEWS.find(x=>$('#v-'+x).classList.contains('on'))||'preflight';
-  ({preflight:renderPreflight,train:renderTrain,pfra:renderPfra,squadron:renderSquad,me:renderMe})[v]();
+  ({preflight:renderPreflight,train:renderTrain,library:renderLibrary,pfra:renderPfra,squadron:renderSquad,me:renderMe})[v]();
 }
 addEventListener('hashchange',route);
 addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#sheet').classList.contains('on'))closeSheet()}});
