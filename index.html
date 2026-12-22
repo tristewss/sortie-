@@ -901,7 +901,7 @@ const FEED=[['Halo','finished Intervals 6 × 400 m','2 h',12],['Tango','hit a ne
 /* live squadron: Supabase. The publishable key below is meant to ship in client code; every table is
    locked and the app can only call functions that check this phone's private token. */
 const SB_URL='https://ifngpcjrwcsoifvtmepp.supabase.co',SB_KEY='sb_publishable_xpl1JJnv9xCLOreJaUlKRA__ki3OxRH';
-const LIVE=!window.claude&&/^https?:$/.test(location.protocol);
+const LIVE=!window.claude&&/^https?:$/.test(location.protocol)&&/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
 let sqBusy=false,sqErr=null,syncT=0;
 async function rpc(fn,args){
   const r=await fetch(`${SB_URL}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)});
